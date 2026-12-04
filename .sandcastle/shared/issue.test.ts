@@ -64,11 +64,21 @@ describe("parseStoredIssue", () => {
     assert.deepEqual(parseStoredIssue(JSON.parse(JSON.stringify(issue))), issue);
   });
 
-  it("rejects the raw gh shape and malformed files", () => {
-    assert.throws(() => parseStoredIssue(raw), /labels list of strings/);
-    assert.throws(() => parseStoredIssue(null), /must be an object/);
-    const stored = parseIssue(raw);
-    assert.throws(() => parseStoredIssue({ ...stored, comments: [{ body: "x" }] }), /comments list of strings/);
-    assert.throws(() => parseStoredIssue({ ...stored, number: "12" }), /numeric number/);
-  });
+  const stored = parseIssue(raw);
+  const rejections: readonly [string, unknown, RegExp][] = [
+    ["a non-object", null, /must be an object/],
+    ["the raw gh shape", raw, /labels list of strings/],
+    ["a non-numeric number", { ...stored, number: "12" }, /numeric number/],
+    ["a non-string title", { ...stored, title: 1 }, /string title/],
+    ["a non-string body", { ...stored, body: null }, /string title, body/],
+    ["a non-string createdAt", { ...stored, createdAt: 5 }, /createdAt/],
+    ["object labels", { ...stored, labels: [{ name: "x" }] }, /labels list of strings/],
+    ["object comments", { ...stored, comments: [{ body: "x" }] }, /comments list of strings/],
+    ["missing comments", { ...stored, comments: undefined }, /comments list of strings/],
+  ];
+  for (const [name, input, message] of rejections) {
+    it(`rejects ${name}`, () => {
+      assert.throws(() => parseStoredIssue(input), message);
+    });
+  }
 });
