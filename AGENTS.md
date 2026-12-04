@@ -25,6 +25,12 @@ points, "let's", "simply"/"easy", anthropomorphism, or Latin abbreviations (writ
 `.opencode/` must be written to this standard and must stay that way when edited.** The skill files
 themselves are the reference: read one if you need a worked example.
 
+## Follow the style guide
+
+The repo's style rules for Go code, tests, Gherkin features, docs, and commits are in
+`website/docs/contributing/style-guide.md`. Read it before you write or review code. Each rule
+carries a **Tool** or **Review** tag that says whether CI or a reviewer enforces it.
+
 ## Consult the ADRs before you act
 
 The repo's load-bearing design trade-offs are recorded as Architecture Decision Records (ADRs) in

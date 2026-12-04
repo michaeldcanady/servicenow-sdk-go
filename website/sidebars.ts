@@ -303,6 +303,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         'contributing/conventions',
+        'contributing/style-guide',
         'contributing/triage',
         'contributing/add-api-module',
         'contributing/release-branches',
