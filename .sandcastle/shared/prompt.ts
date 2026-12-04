@@ -13,6 +13,8 @@ import { fileURLToPath } from "node:url";
 export const PROMPT_ARGS = {
   specifier: ["ISSUE_NUMBER", "ISSUE_CONTEXT"],
   implementer: ["ISSUE_NUMBER", "ISSUE_CONTEXT", "BRANCH", "NOTES_FILE"],
+  reviewer: ["PR_NUMBER", "PR_CONTEXT", "SPEC_CONTEXT", "DIFF_FILE", "HEAD_DIR"],
+  addresser: ["PR_NUMBER", "BRANCH", "HEAD_DIR", "FINDINGS", "ROUND_TRAILER"],
 } as const;
 export type PromptName = keyof typeof PROMPT_ARGS;
 

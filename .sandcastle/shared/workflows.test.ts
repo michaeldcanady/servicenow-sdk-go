@@ -38,15 +38,21 @@ describe("the real workflows", () => {
 
   it("run each role's agent in exactly one job, so the guard has something to check", () => {
     const found = Object.fromEntries(
-      ["spec.yml", "implement.yml"].map((name) => [name, agentJobsIn(readFileSync(join(directory, name), "utf8"))]),
+      ["spec.yml", "implement.yml", "pr-review.yml", "address-review.yml"].map((name) => [name, agentJobsIn(readFileSync(join(directory, name), "utf8"))]),
     );
-    assert.deepEqual(found, { "spec.yml": ["agent"], "implement.yml": ["agent"] });
+    assert.deepEqual(found, { "spec.yml": ["agent"], "implement.yml": ["agent"], "pr-review.yml": ["agent"], "address-review.yml": ["agent"] });
   });
 
   it("keep the App token out of every job that runs an agent", () => {
-    const source = readFileSync(join(directory, "implement.yml"), "utf8");
-    assert.ok(source.includes("create-github-app-token"), "implement.yml should mint the App token in the publish job");
-    assert.deepEqual(agentJobsIn(source), ["agent"]);
+    for (const name of ["implement.yml", "address-review.yml"]) {
+      const source = readFileSync(join(directory, name), "utf8");
+      assert.ok(source.includes("create-github-app-token"), `${name} should mint the App token in the publish job`);
+      assert.deepEqual(agentJobsIn(source), ["agent"], name);
+    }
+  });
+
+  it("let only the address and implement flows push code", () => {
+    assert.ok(!readFileSync(join(directory, "pr-review.yml"), "utf8").includes("create-github-app-token"));
   });
 });
 

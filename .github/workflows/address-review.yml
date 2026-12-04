@@ -1,0 +1,218 @@
+# Fixes the findings of one review on an agent pull request. The review flow
+# dispatches this workflow after a review of a two-way door that has findings
+# worth fixing. An address round never starts from a label.
+#
+# Jobs and their credentials:
+#   prepare  downloads the review and checks that it is still current, with the
+#            default read-only token. It runs no model.
+#   agent    runs the addresser with CLAUDE_CODE_OAUTH_TOKEN and read-only
+#            workflow permissions. Its checkout of the branch holds no
+#            credentials, so it can't push.
+#   publish  checks the commits, pushes them with a GitHub App token, and
+#            comments. The push starts the next review. It runs no model.
+name: address-review
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The pull request number
+        required: true
+        type: string
+      review_run:
+        description: The ID of the pr-review run that holds the review
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: address-review-${{ inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare the round
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout
+      pull-requests: read # read the pull request's state
+      actions: read # download the review artifact
+    outputs:
+      go: ${{ steps.prepare.outputs.go }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Read the review
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr }}
+          REVIEW_RUN: ${{ inputs.review_run }}
+          OUT_DIR: ${{ runner.temp }}/address
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/address-review/prepare.ts
+
+      - name: Upload the round input
+        if: ${{ steps.prepare.outputs.go == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: address-input
+          path: ${{ runner.temp }}/address/address.json
+          if-no-files-found: error
+
+  agent:
+    name: Address the findings
+    needs: prepare
+    if: ${{ needs.prepare.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    environment: factory-agent
+    timeout-minutes: 30
+    permissions:
+      contents: read # checkout only
+    steps:
+      # The default branch is trusted. It holds the scripts, the prompts, and
+      # the standards. The agent runs here.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
+
+      - name: Install dependencies
+        run: |
+          npm ci --prefix .sandcastle --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.sandcastle/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Download the round input
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: address-input
+          path: ${{ runner.temp }}/address
+
+      - name: Read the agent identity
+        id: identity
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/shared/identity.ts
+
+      - name: Read the branch
+        id: input
+        env:
+          OUT_DIR: ${{ runner.temp }}/address
+        run: |
+          echo "sha=$(node -p "require(process.env.OUT_DIR + '/address.json').headSha")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the pull request branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.input.outputs.sha }}
+          path: pr-head
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set the commit identity
+        env:
+          AGENT_NAME: ${{ steps.identity.outputs.name }}
+          AGENT_EMAIL: ${{ steps.identity.outputs.email }}
+        run: |
+          git -C pr-head config user.name "$AGENT_NAME"
+          git -C pr-head config user.email "$AGENT_EMAIL"
+
+      - name: Run the addresser
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUT_DIR: ${{ runner.temp }}/address
+          HEAD_DIR: ${{ github.workspace }}/pr-head
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/address-review/address.ts
+
+      - name: Bundle the commits
+        env:
+          OUT_DIR: ${{ runner.temp }}/address
+          HEAD_SHA: ${{ steps.input.outputs.sha }}
+        run: |
+          if [ "$(git -C pr-head rev-list --count "$HEAD_SHA"..HEAD)" -gt 0 ]; then
+            git -C pr-head bundle create "$OUT_DIR/address.bundle" "$HEAD_SHA"..HEAD
+          fi
+
+      - name: Upload the result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: address-result
+          path: |
+            ${{ runner.temp }}/address/address-result.json
+            ${{ runner.temp }}/address/address.bundle
+          if-no-files-found: ignore
+
+  publish:
+    name: Push the fix
+    needs: [prepare, agent]
+    if: ${{ needs.agent.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: factory-publish
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout; the App token pushes
+      pull-requests: write # comment and edit labels
+      issues: write # labels on a pull request are issue labels
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Download the round input and result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: address-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/address
+
+      # The App has no Workflows permission, so a push that changes a workflow
+      # file fails even if the path guard misses it.
+      - name: Create the App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Push the fix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          OUT_DIR: ${{ runner.temp }}/address
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/address-review/publish.ts

@@ -35,6 +35,9 @@ describe("placeholdersIn", () => {
   });
 });
 
+/** The prompts that absorb the body of a skill. */
+const ADAPTED: readonly PromptName[] = ["specifier", "implementer", "reviewer"];
+
 describe("the prompt files", () => {
   for (const name of Object.keys(PROMPT_ARGS) as PromptName[]) {
     const text = readFileSync(promptPath(name), "utf8");
@@ -47,7 +50,7 @@ describe("the prompt files", () => {
       assert.doesNotMatch(text, /Skill tool|disable-model-invocation|ask the user|check with the user/i);
     });
 
-    it(`${name} credits the skill it adapts`, () => {
+    it(`${name} credits the skill it adapts, when it adapts one`, { skip: !ADAPTED.includes(name) }, () => {
       assert.match(text, /mattpocock\/skills \(MIT License/);
     });
   }
