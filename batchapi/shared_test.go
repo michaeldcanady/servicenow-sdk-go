@@ -94,10 +94,10 @@ func TestThrowErrors(t *testing.T) {
 
 			err := throwErrors(m)
 			if test.expectedErr {
-				assert.Error(t, err)
+				require.Error(t, err)
 				if test.name == "Mapped Error" || test.name == "Empty body" {
 					var target *core.ServiceNowError
-					assert.ErrorAs(t, err, &target)
+					require.ErrorAs(t, err, &target)
 				}
 			} else {
 				assert.NoError(t, err)
@@ -282,7 +282,7 @@ func TestThrowErrors_TypedErrors(t *testing.T) {
 		var target *core.ServiceNowError
 		require.ErrorAs(t, err, &target)
 		var notFound *core.NotFoundError
-		assert.False(t, errors.As(err, &notFound))
+		assert.NotErrorAs(t, err, &notFound)
 	})
 	t.Run("empty content type is generic ServiceNowError", func(t *testing.T) {
 		err := throwErrors(newRequest(404, `{}`, ""))

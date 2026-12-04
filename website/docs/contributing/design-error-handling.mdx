@@ -46,8 +46,8 @@ interchangeable:
 
 Reuse an existing sentinel *by identity*, not by matching text—duplicating
 the message as a fresh `errors.New` recreates exactly the bug this ADR fixed.
-For HTTP error mapping, always pass `core.DefaultErrorMapping()`; per-module
-mappings register through `internal.GetErrorRegistryInstance()`.
+For HTTP error mapping, always pass `core.DefaultErrorMapping()`. It is the
+only error-mapping path.
 
 The user-facing contract this produces is documented in the
 [Error handling guide](../user-guide/error-handling.mdx).

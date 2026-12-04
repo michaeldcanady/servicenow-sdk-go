@@ -203,10 +203,10 @@ func TestServicedRequestModel_GetBodyAsParsable(t *testing.T) {
 				return mocking.NewMockParsable(), nil
 			})
 			if test.expectedErr {
-				assert.Error(t, err)
+				require.Error(t, err)
 				if test.name == "Error mapping" {
 					var target *core.ServiceNowError
-					assert.ErrorAs(t, err, &target)
+					require.ErrorAs(t, err, &target)
 				}
 			} else {
 				assert.NoError(t, err)
