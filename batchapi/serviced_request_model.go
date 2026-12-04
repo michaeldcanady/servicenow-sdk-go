@@ -6,7 +6,6 @@ package batchapi
 import (
 	"encoding/base64"
 	"math"
-	"reflect"
 
 	"github.com/michaeldcanady/servicenow-sdk-go/v2/core"
 	"github.com/michaeldcanady/servicenow-sdk-go/v2/internal/conversion"
@@ -128,7 +127,7 @@ func (sR *ServicedRequestModel) GetBodyAsParsable(constructor serialization.Pars
 		return nil, nil
 	}
 
-	if err := throwErrors(sR, reflect.TypeOf(constructor).String()); err != nil {
+	if err := throwErrors(sR); err != nil {
 		return nil, err
 	}
 

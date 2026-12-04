@@ -204,6 +204,10 @@ func TestServicedRequestModel_GetBodyAsParsable(t *testing.T) {
 			})
 			if test.expectedErr {
 				assert.Error(t, err)
+				if test.name == "Error mapping" {
+					var target *core.ServiceNowError
+					assert.ErrorAs(t, err, &target)
+				}
 			} else {
 				assert.NoError(t, err)
 			}

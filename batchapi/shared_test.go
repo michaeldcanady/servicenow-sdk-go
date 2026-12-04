@@ -15,6 +15,7 @@ import (
 	"github.com/michaeldcanady/servicenow-sdk-go/v2/internal/mocking"
 	abstractions "github.com/microsoft/kiota-abstractions-go"
 	"github.com/microsoft/kiota-abstractions-go/serialization"
+	jsonserialization "github.com/microsoft/kiota-serialization-json-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -91,9 +92,13 @@ func TestThrowErrors(t *testing.T) {
 			m := NewMockServicedRequest()
 			test.setup(m)
 
-			err := throwErrors(m, "test")
+			err := throwErrors(m)
 			if test.expectedErr {
 				assert.Error(t, err)
+				if test.name == "Mapped Error" || test.name == "Empty body" {
+					var target *core.ServiceNowError
+					assert.ErrorAs(t, err, &target)
+				}
 			} else {
 				assert.NoError(t, err)
 			}
@@ -238,4 +243,59 @@ func TestGetHTTPHeader(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, test.test)
 	}
+}
+
+func TestThrowErrors_TypedErrors(t *testing.T) {
+	contentType := uniqueContentType("throw-errors-typed")
+	// The real JSON factory accepts only application/json, so a unique content type needs a delegate.
+	serialization.DefaultParseNodeFactoryInstance.ContentTypeAssociatedFactories[contentType] = jsonDelegateFactory{}
+
+	newRequest := func(status int64, body string, ct string) *MockServicedRequest {
+		m := NewMockServicedRequest()
+		m.On("GetStatusCode").Return(internal.ToPointer(status), nil)
+		m.On("GetErrorMessage").Return(internal.ToPointer(body), nil)
+		name, value := "Content-Type", ct
+		header := NewRestRequestHeader()
+		require.NoError(t, header.SetName(&name))
+		require.NoError(t, header.SetValue(&value))
+		m.On("GetHeaders").Return([]RestRequestHeader{header}, nil)
+		return m
+	}
+
+	t.Run("404 is NotFoundError", func(t *testing.T) {
+		err := throwErrors(newRequest(404, `{"error":{"message":"missing"}}`, contentType))
+		var target *core.NotFoundError
+		assert.ErrorAs(t, err, &target)
+	})
+	t.Run("500 is ServerError", func(t *testing.T) {
+		err := throwErrors(newRequest(500, `{"error":{"message":"boom"}}`, contentType))
+		var target *core.ServerError
+		assert.ErrorAs(t, err, &target)
+	})
+	t.Run("418 is generic ServiceNowError", func(t *testing.T) {
+		err := throwErrors(newRequest(418, `{"error":{"message":"teapot"}}`, contentType))
+		var target *core.ServiceNowError
+		assert.ErrorAs(t, err, &target)
+	})
+	t.Run("unparsable body is generic ServiceNowError", func(t *testing.T) {
+		err := throwErrors(newRequest(404, `not json`, contentType))
+		var target *core.ServiceNowError
+		require.ErrorAs(t, err, &target)
+		var notFound *core.NotFoundError
+		assert.False(t, errors.As(err, &notFound))
+	})
+	t.Run("empty content type is generic ServiceNowError", func(t *testing.T) {
+		err := throwErrors(newRequest(404, `{}`, ""))
+		var target *core.ServiceNowError
+		assert.ErrorAs(t, err, &target)
+	})
+}
+
+// jsonDelegateFactory parses any content type it receives as application/json.
+type jsonDelegateFactory struct{}
+
+func (jsonDelegateFactory) GetValidContentType() (string, error) { return "application/json", nil }
+
+func (jsonDelegateFactory) GetRootParseNode(_ string, content []byte) (serialization.ParseNode, error) {
+	return jsonserialization.NewJsonParseNodeFactory().GetRootParseNode("application/json", content)
 }
