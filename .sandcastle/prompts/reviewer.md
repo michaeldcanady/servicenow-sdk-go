@@ -119,8 +119,9 @@ Write the review as JSON inside one `<review>` tag, and nothing after it.
 
 - `summary`: at most three sentences. Lead with the conclusion.
 - `door`: `{ "kind": "one-way" | "two-way", "reason": "..." }`.
-- `standards`: findings, most severe first. Each has `file`, `line` (a line in
-  the new version of the file), `severity`, `body` (one or two sentences, with
+- `standards`: findings, most severe first. Each has `file`, `line` (the line
+  number in the new version of the file, as the `+` side of a diff hunk header
+  counts it, and never a line number in the diff file itself), `severity`, `body` (one or two sentences, with
   the fix), and `rule`.
 - `spec`: findings, each with `kind` and `body`. Add `file` and `line` only when
   the finding belongs to one line.

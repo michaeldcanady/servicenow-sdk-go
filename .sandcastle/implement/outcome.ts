@@ -48,7 +48,8 @@ export function judge(stdout: string, commitCount: number): Outcome {
   }
   if (!stdout.includes(COMPLETE)) {
     const reason = reasonIn(stdout, "the run ended without a completion signal");
-    return isUsageLimit(reason) ? { kind: "limit", reason } : { kind: "failed", reason };
+    // Test the whole output, because the CLI prints a limit message outside any reason tag.
+    return isUsageLimit(stdout) ? { kind: "limit", reason } : { kind: "failed", reason };
   }
   if (commitCount === 0) {
     return { kind: "failed", reason: "the run signaled completion but made no commits" };

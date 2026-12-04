@@ -83,7 +83,7 @@ export function specBaseOf(body: string): string | undefined {
 
 /** Returns the original note from a body that composeBody wrote, or the whole body when it has none. */
 export function originalNoteOf(body: string): string {
-  body = body.trimStart().replace(BASE_MARKER, "");
-  const marker = /^##\s+Original note\s*$/im.exec(body);
-  return marker === null ? body.trim() : body.slice(marker.index + marker[0].length).trim();
+  const text = body.trimStart().replace(BASE_MARKER, "");
+  const marker = /^##\s+Original note\s*$/im.exec(text);
+  return marker === null ? text.trim() : text.slice(marker.index + marker[0].length).trim();
 }

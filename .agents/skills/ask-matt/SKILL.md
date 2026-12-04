@@ -95,3 +95,5 @@ Off the main flow entirely.
 ## Precondition
 
 **`/setup-matt-pocock-skills`**: run before your first engineering flow to configure the issue tracker, triage labels, and doc layout the other skills assume. Custom issue trackers also work.
+
+> **Note:** the factory's nightly scan and retrospective run from prompts in `.sandcastle/prompts/`. The `/retro` and `/improve-codebase-architecture` commands above come from the mattpocock-skills plugin, and this repository keeps no copy of them.

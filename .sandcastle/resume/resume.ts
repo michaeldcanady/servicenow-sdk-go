@@ -4,10 +4,10 @@
 
 import { isMain, requireEnv } from "../shared/env.ts";
 import { gh } from "../shared/gh.ts";
-import { applyEvent, listIssues } from "../shared/issue.ts";
+import { applyEvent, comment, listIssues } from "../shared/issue.ts";
 import { LABELS } from "../shared/labels.ts";
 import { stageOf } from "../shared/lifecycle.ts";
-import { isDue, labeledAt, type TimelineEvent } from "./due.ts";
+import { MAX_RESUMES, isDue, labeledAt, resumeCount, type TimelineEvent } from "./due.ts";
 
 async function main(): Promise<void> {
   const repository = requireEnv("GITHUB_REPOSITORY");
@@ -20,10 +20,14 @@ async function main(): Promise<void> {
       continue;
     }
     const stage = stageOf(issue.labels);
+    if (resumeCount(timeline.flat(), LABELS.waiting) >= MAX_RESUMES) {
+      await applyEvent(issue.number, "stopped");
+      await comment(issue.number, `This issue hit a usage limit ${MAX_RESUMES} times, so the factory stopped it. A person must decide what happens next.`);
+      continue;
+    }
     await applyEvent(issue.number, "limit-cleared");
-    if (stage === "NeedsSpec" || stage === "Respeccing") {
-      await gh(["workflow", "run", "spec.yml", "--ref", "main", "-f", `issue=${issue.number}`]);
-    } else if (stage === "Queued" || stage === "Recovering") {
+    // Only the implement flow reports a usage limit today, so only it needs a restart.
+    if (stage === "Queued" || stage === "Recovering") {
       dispatchImplement = true;
     }
     console.log(`Resumed issue #${issue.number} at stage ${stage}.`);

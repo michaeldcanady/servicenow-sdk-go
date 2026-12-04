@@ -2,6 +2,7 @@
 // through applyEvent, which asks lifecycle.ts for the edit, so no script
 // decides a label on its own.
 
+import { ensureLabels } from "./ensure-labels.ts";
 import { gh } from "./gh.ts";
 import { editArgs, plan, stageOf, type IssueEvent, type Planned } from "./lifecycle.ts";
 
@@ -81,6 +82,7 @@ export async function applyEvent(number: number, event: IssueEvent): Promise<Pla
   }
   const args = editArgs(planned.edit);
   if (args.length > 0) {
+    await ensureLabels(planned.edit.add);
     await gh(["issue", "edit", String(number), ...args]);
   }
   return planned;

@@ -1,7 +1,7 @@
 // The retrospector's output: at most two changes to the agents' environment.
 
 import { z } from "zod";
-import { LABELS } from "../shared/labels.ts";
+import { LABELS, typeLabel } from "../shared/labels.ts";
 
 export const MAX_RETRO_ISSUES = 2;
 
@@ -22,7 +22,7 @@ export type Finding = z.infer<typeof Finding>;
 
 /** Returns the labels for a retrospective issue. Each one is a note, so a person decides what to do. */
 export function labelsFor(): string[] {
-  return [LABELS.retro, LABELS.candidate, "type: devops"];
+  return [LABELS.retro, LABELS.candidate, typeLabel("devops")];
 }
 
 export function findingBody(finding: Finding, pr: number): string {

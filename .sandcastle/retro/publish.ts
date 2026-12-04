@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMain, requireEnv } from "../shared/env.ts";
+import { ensureLabels } from "../shared/ensure-labels.ts";
 import { gh } from "../shared/gh.ts";
 import { isDuplicate } from "../improve/similar.ts";
 import { RetroSchema, findingBody, labelsFor } from "./output.ts";
@@ -19,6 +20,7 @@ async function main(): Promise<void> {
       console.log(`Skipping a duplicate: ${finding.title}`);
       continue;
     }
+    await ensureLabels(labelsFor());
     const labelArgs = labelsFor().flatMap((label) => ["--label", label]);
     const created = await gh(["issue", "create", "--title", finding.title, "--body-file", "-", ...labelArgs], { input: findingBody(finding, input.number) });
     console.log(created.stdout.trim());

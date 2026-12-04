@@ -4,6 +4,7 @@
 // holds the default token and runs no model.
 
 import { isMain } from "../shared/env.ts";
+import { ensureLabels } from "../shared/ensure-labels.ts";
 import { gh, git } from "../shared/gh.ts";
 import { comment, listIssues } from "../shared/issue.ts";
 import { LABELS } from "../shared/labels.ts";
@@ -37,10 +38,12 @@ async function main(): Promise<void> {
     if (drifted.length === 0) {
       continue;
     }
-    await gh(["issue", "edit", String(issue.number), ...editArgs(driftEdit(issue.labels))]);
+    const edit = driftEdit(issue.labels);
+    await ensureLabels(edit.add);
+    await gh(["issue", "edit", String(issue.number), ...editArgs(edit)]);
     await comment(
       issue.number,
-      `Files that this spec lists changed on main after the spec was written:\n\n${drifted.map((path) => `- \`${path}\``).join("\n")}\n\nThe queue skips this issue until a person re-checks it. To write a new spec, add the spec label. To use the spec as written, add the implement label.`,
+      `Files that this spec lists changed on main after the spec was written:\n\n${drifted.map((path) => `- \`${path}\``).join("\n")}\n\nThe queue skips this issue until a person re-checks it. To use the spec as written, remove the drifted label. To write a new spec, add the spec label.`,
     );
     console.log(`Marked issue #${issue.number} drifted.`);
   }

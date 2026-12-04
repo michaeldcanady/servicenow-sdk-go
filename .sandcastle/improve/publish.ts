@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMain, requireEnv } from "../shared/env.ts";
+import { ensureLabels } from "../shared/ensure-labels.ts";
 import { gh } from "../shared/gh.ts";
 import { CandidatesSchema, candidateBody, labelsFor } from "./output.ts";
 import { isDuplicate } from "./similar.ts";
@@ -23,6 +24,7 @@ async function main(): Promise<void> {
     if (dryRun) {
       console.log(`Dry run. Would file: ${candidate.title}\n  labels: ${labelsFor(candidate).join(", ")}`);
     } else {
+      await ensureLabels(labelsFor(candidate));
       const labelArgs = labelsFor(candidate).flatMap((label) => ["--label", label]);
       const created = await gh(["issue", "create", "--title", candidate.title, "--body-file", "-", ...labelArgs], { input: candidateBody(candidate) });
       console.log(created.stdout.trim());

@@ -19,6 +19,14 @@ export function labeledAt(events: readonly TimelineEvent[], label: string): Date
   return times.length === 0 ? undefined : new Date(Math.max(...times));
 }
 
+/** An issue may resume this many times before a person looks at it. */
+export const MAX_RESUMES = 3;
+
+/** Returns how many times `label` was removed, which counts the resumes. */
+export function resumeCount(events: readonly TimelineEvent[], label: string): number {
+  return events.filter((entry) => entry.event === "unlabeled" && entry.label?.name === label).length;
+}
+
 /** Reports whether an issue that parked at `since` may run again at `now`. An unknown time counts as due. */
 export function isDue(since: Date | undefined, now: Date): boolean {
   if (since === undefined) {

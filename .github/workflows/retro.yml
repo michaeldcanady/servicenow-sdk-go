@@ -9,8 +9,9 @@
 #             permissions. It holds no other secret and can't write.
 #   publish   files the issues with the default token. It runs no model.
 #
-# The workflow runs from the base branch's code, so the pull request can't
-# change the scripts that handle it.
+# Every job checks out the base branch and runs its scripts, so the pull
+# request can't change the scripts that handle it. GitHub reads the workflow
+# file itself from the merge ref, which a same-repository branch can change.
 name: retro
 
 on:

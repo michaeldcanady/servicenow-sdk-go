@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isDue, labeledAt, type TimelineEvent } from "./due.ts";
+import { MAX_RESUMES, isDue, labeledAt, resumeCount, type TimelineEvent } from "./due.ts";
 
 const events: TimelineEvent[] = [
   { event: "labeled", label: { name: "w" }, created_at: "2026-12-04T01:00:00Z" },
@@ -30,5 +30,16 @@ describe("isDue", () => {
 
   it("treats an unknown time as due, so an issue can't stay parked forever", () => {
     assert.equal(isDue(undefined, new Date()), true);
+  });
+});
+
+describe("resumeCount", () => {
+  it("counts the removals of the label", () => {
+    assert.equal(resumeCount(events, "w"), 1);
+    assert.equal(resumeCount(events, "missing"), 0);
+  });
+
+  it("allows three resumes", () => {
+    assert.equal(MAX_RESUMES, 3);
   });
 });
