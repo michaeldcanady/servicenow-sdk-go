@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatIssue, parseIssue } from "./issue.ts";
+import { formatIssue, parseIssue, parseStoredIssue } from "./issue.ts";
 
 const raw = {
   number: 12,
@@ -55,5 +55,20 @@ describe("formatIssue", () => {
     assert.match(text, /\nc2\n/);
     assert.ok(text.includes("c4" + "x".repeat(1998)));
     assert.ok(!text.includes("x".repeat(2000)));
+  });
+});
+
+describe("parseStoredIssue", () => {
+  it("reads back what JSON.stringify wrote for a parsed issue", () => {
+    const issue = parseIssue(raw);
+    assert.deepEqual(parseStoredIssue(JSON.parse(JSON.stringify(issue))), issue);
+  });
+
+  it("rejects the raw gh shape and malformed files", () => {
+    assert.throws(() => parseStoredIssue(raw), /labels list of strings/);
+    assert.throws(() => parseStoredIssue(null), /must be an object/);
+    const stored = parseIssue(raw);
+    assert.throws(() => parseStoredIssue({ ...stored, comments: [{ body: "x" }] }), /comments list of strings/);
+    assert.throws(() => parseStoredIssue({ ...stored, number: "12" }), /numeric number/);
   });
 });

@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runForCommits } from "../shared/agent.ts";
 import { isMain, requireEnv } from "../shared/env.ts";
-import { formatIssue, parseIssue } from "../shared/issue.ts";
+import { formatIssue, parseStoredIssue } from "../shared/issue.ts";
 import { loadPrompt } from "../shared/prompt.ts";
 import { branchFor } from "./branch.ts";
 import { ALL_SIGNALS } from "./outcome.ts";
@@ -21,7 +21,7 @@ const MAX_STDOUT = 20_000;
 
 async function main(): Promise<void> {
   const outDir = requireEnv("OUT_DIR");
-  const issue = parseIssue(JSON.parse(readFileSync(join(outDir, "issue.json"), "utf8")));
+  const issue = parseStoredIssue(JSON.parse(readFileSync(join(outDir, "issue.json"), "utf8")));
   mkdirSync(outDir, { recursive: true });
 
   const prompt = loadPrompt("implementer", {

@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runForText } from "../shared/agent.ts";
 import { isMain, requireEnv } from "../shared/env.ts";
-import { formatIssue, parseIssue } from "../shared/issue.ts";
+import { formatIssue, parseStoredIssue } from "../shared/issue.ts";
 import { loadPrompt } from "../shared/prompt.ts";
 import { specProblems } from "./spec-output.ts";
 
@@ -16,7 +16,7 @@ export interface SpecResult {
 
 async function main(): Promise<void> {
   const outDir = requireEnv("OUT_DIR");
-  const issue = parseIssue(JSON.parse(readFileSync(join(outDir, "issue.json"), "utf8")));
+  const issue = parseStoredIssue(JSON.parse(readFileSync(join(outDir, "issue.json"), "utf8")));
   mkdirSync(outDir, { recursive: true });
 
   const prompt = loadPrompt("specifier", { ISSUE_NUMBER: String(issue.number), ISSUE_CONTEXT: formatIssue(issue) });
