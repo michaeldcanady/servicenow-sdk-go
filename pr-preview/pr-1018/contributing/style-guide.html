@@ -1,0 +1,247 @@
+<!doctype html><html lang=en dir=ltr class="docs-wrapper plugin-docs plugin-id-default docs-version-current docs-doc-page docs-doc-id-contributing/style-guide" data-has-hydrated=false><head><meta charset=UTF-8><meta name=generator content="Docusaurus v3.10.2"><title data-rh=true>Style guide | ServiceNow SDK for Go</title><meta data-rh=true name=viewport content="width=device-width, initial-scale=1.0"/><meta data-rh=true name=twitter:card content=summary_large_image /><meta data-rh=true property=og:url content=https://michaeldcanady.github.io/servicenow-sdk-go/pr-preview/pr-1018/contributing/style-guide /><meta data-rh=true property=og:locale content=en /><meta data-rh=true name=docusaurus_locale content=en /><meta data-rh=true name=docsearch:language content=en /><meta data-rh=true name=docusaurus_version content=current /><meta data-rh=true name=docusaurus_tag content=docs-default-current /><meta data-rh=true name=docsearch:version content=current /><meta data-rh=true name=docsearch:docusaurus_tag content=docs-default-current /><meta data-rh=true property=og:title content="Style guide | ServiceNow SDK for Go"/><meta data-rh=true name=description content="How code, tests, feature files, docs, and commit messages look and read in this repository, and which rules a tool enforces and which a reviewer enforces."/><meta data-rh=true property=og:description content="How code, tests, feature files, docs, and commit messages look and read in this repository, and which rules a tool enforces and which a reviewer enforces."/><link data-rh=true rel=icon href=/servicenow-sdk-go/pr-preview/pr-1018/img/favicon.png /><link data-rh=true rel=canonical href=https://michaeldcanady.github.io/servicenow-sdk-go/pr-preview/pr-1018/contributing/style-guide /><link data-rh=true rel=alternate href=https://michaeldcanady.github.io/servicenow-sdk-go/pr-preview/pr-1018/contributing/style-guide hreflang=en /><link data-rh=true rel=alternate href=https://michaeldcanady.github.io/servicenow-sdk-go/pr-preview/pr-1018/contributing/style-guide hreflang=x-default /><script data-rh=true type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://michaeldcanady.github.io/servicenow-sdk-go/pr-preview/pr-1018/contributing/style-guide","name":"Style guide","position":1}]}</script><link rel=stylesheet href=/servicenow-sdk-go/pr-preview/pr-1018/assets/css/styles.01c86118.css /><script src=/servicenow-sdk-go/pr-preview/pr-1018/assets/js/runtime~main.3afb1bd0.js defer></script><script src=/servicenow-sdk-go/pr-preview/pr-1018/assets/js/main.1db77060.js defer></script></head><body><svg style="display: none;"><defs>
+<symbol id=theme-svg-external-link viewBox="0 0 24 24"><path fill=currentColor d="M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z"/></symbol>
+</defs></svg>
+<script>!function(){var t=function(){try{return new URLSearchParams(window.location.search).get("docusaurus-theme")}catch(t){}}()||function(){try{return window.localStorage.getItem("theme-e46")}catch(t){}}();document.documentElement.setAttribute("data-theme",t||"light"),document.documentElement.setAttribute("data-theme-choice",t||"light")}(),function(){try{for(var[t,e]of new URLSearchParams(window.location.search).entries())if(t.startsWith("docusaurus-data-")){var a=t.replace("docusaurus-data-","data-");document.documentElement.setAttribute(a,e)}}catch(t){}}()</script><div id=__docusaurus><link rel=preload as=image href=/servicenow-sdk-go/pr-preview/pr-1018/img/logo.png /><div role=region aria-label="Skip to main content"><a class=skipToContent_fXgn href=#__docusaurus_skipToContent_fallback>Skip to main content</a></div><nav aria-label=Main class="theme-layout-navbar navbar navbar--fixed-top"><div class=navbar__inner><div class="theme-layout-navbar-left navbar__items"><button aria-label="Toggle navigation bar" aria-expanded=false class="navbar__toggle clean-btn" type=button><svg width=30 height=30 viewBox="0 0 30 30" aria-hidden=true><path stroke=currentColor stroke-linecap=round stroke-miterlimit=10 stroke-width=2 d="M4 7h22M4 15h22M4 23h22"/></svg></button><a class=navbar__brand href=/servicenow-sdk-go/pr-preview/pr-1018/><div class=navbar__logo><img src=/servicenow-sdk-go/pr-preview/pr-1018/img/logo.png alt="ServiceNow SDK for Go logo" class="themedComponent_mlkZ themedComponent--light_NVdE"/><img src=/servicenow-sdk-go/pr-preview/pr-1018/img/logo.png alt="ServiceNow SDK for Go logo" class="themedComponent_mlkZ themedComponent--dark_xIcU"/></div><b class="navbar__title text--truncate">ServiceNow SDK for Go</b></a><a class="navbar__item navbar__link" href=/servicenow-sdk-go/pr-preview/pr-1018/>User Guide</a><a class="navbar__item navbar__link" href=/servicenow-sdk-go/pr-preview/pr-1018/apis>API Reference</a><a aria-current=page class="navbar__item navbar__link navbar__link--active" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing>Contributor Guide</a></div><div class="theme-layout-navbar-right navbar__items navbar__items--right"><a aria-current=page class="navbar__item navbar__link navbar__link--active" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/style-guide>main</a><a href=https://pkg.go.dev/github.com/michaeldcanady/servicenow-sdk-go target=_blank rel="noopener noreferrer" class="navbar__item navbar__link">GoDoc<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_nPIU><use href=#theme-svg-external-link /></svg></a><a href=https://github.com/michaeldcanady/servicenow-sdk-go target=_blank rel="noopener noreferrer" class="navbar__item navbar__link">GitHub<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_nPIU><use href=#theme-svg-external-link /></svg></a><div class="toggle_vylO colorModeToggle_DEke"><button class="clean-btn toggleButton_gllP toggleButtonDisabled_aARS" type=button disabled title="system mode" aria-label="Switch between dark and light mode (currently system mode)"><svg viewBox="0 0 24 24" width=24 height=24 aria-hidden=true class="toggleIcon_g3eP lightToggleIcon_pyhR"><path fill=currentColor d="M12,9c1.65,0,3,1.35,3,3s-1.35,3-3,3s-3-1.35-3-3S10.35,9,12,9 M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5 S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1 s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2v2c0,0.55,0.45,1,1,1s1-0.45,1-1V2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20v2c0,0.55,0.45,1,1,1s1-0.45,1-1v-2c0-0.55-0.45-1-1-1C11.45,19,11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0 c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95 c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41 L18.36,16.95z M19.42,5.99c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06c-0.39,0.39-0.39,1.03,0,1.41 s1.03,0.39,1.41,0L19.42,5.99z M7.05,18.36c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06 c-0.39,0.39-0.39,1.03,0,1.41s1.03,0.39,1.41,0L7.05,18.36z"/></svg><svg viewBox="0 0 24 24" width=24 height=24 aria-hidden=true class="toggleIcon_g3eP darkToggleIcon_wfgR"><path fill=currentColor d="M9.37,5.51C9.19,6.15,9.1,6.82,9.1,7.5c0,4.08,3.32,7.4,7.4,7.4c0.68,0,1.35-0.09,1.99-0.27C17.45,17.19,14.93,19,12,19 c-3.86,0-7-3.14-7-7C5,9.07,6.81,6.55,9.37,5.51z M12,3c-4.97,0-9,4.03-9,9s4.03,9,9,9s9-4.03,9-9c0-0.46-0.04-0.92-0.1-1.36 c-0.98,1.37-2.58,2.26-4.4,2.26c-2.98,0-5.4-2.42-5.4-5.4c0-1.81,0.89-3.42,2.26-4.4C12.92,3.04,12.46,3,12,3L12,3z"/></svg><svg viewBox="0 0 24 24" width=24 height=24 aria-hidden=true class="toggleIcon_g3eP systemToggleIcon_QzmC"><path fill=currentColor d="m12 21c4.971 0 9-4.029 9-9s-4.029-9-9-9-9 4.029-9 9 4.029 9 9 9zm4.95-13.95c1.313 1.313 2.05 3.093 2.05 4.95s-0.738 3.637-2.05 4.95c-1.313 1.313-3.093 2.05-4.95 2.05v-14c1.857 0 3.637 0.737 4.95 2.05z"/></svg></button></div><div class=navbarSearchContainer_Bca1><div class="navbar__search searchBarContainer_NW3z" dir=ltr><svg aria-hidden=true class=searchIcon_T3tP focusable=false viewBox="0 0 16 16"><path fill=currentColor d="M6.02945 10.20327a4.17382 4.17382 0 1 1 4.17382-4.17382 4.15609 4.15609 0 0 1-4.17382 4.17382Zm9.69195 4.2199-4.8225-4.82338A5.88021 5.88021 0 0 0 12.058 6.02856 6.00467 6.00467 0 1 0 9.59979 10.8989l4.82338 4.82338a.89729.89729 0 0 0 1.29912 0 .89749.89749 0 0 0-.00087-1.29909Z"/></svg><input placeholder=Search aria-label=Search class="navbar__search-input searchInput_YFbd" value="" /><div class="loadingRing_RJI3 searchBarLoadingRing_YnHq"><div></div><div></div><div></div><div></div></div></div></div></div></div><div role=presentation class=navbar-sidebar__backdrop></div></nav><div id=__docusaurus_skipToContent_fallback class="theme-layout-main main-wrapper mainWrapper_z2l0"><div class=docsWrapper_hBAB><button aria-label="Scroll back to top" class="clean-btn theme-back-to-top-button backToTopButton_sjWU" type=button></button><div class=docRoot_UBD9><aside class="theme-doc-sidebar-container docSidebarContainer_YfHR"><div class=sidebarViewport_aRkj><div class=sidebar_njMd><nav aria-label="Docs sidebar" class="menu thin-scrollbar menu_SIkG"><ul class="theme-doc-sidebar-menu menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class=menu__link href=/servicenow-sdk-go/pr-preview/pr-1018/contributing><span class=linkLabel_WmDU>Contributor guide</span></a><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class=menu__list-item-collapsible><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role=button aria-expanded=true href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/setup><span class=categoryLinkLabel_W154>Your first contribution</span></a></div><ul class=menu__list><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/setup><span class=linkLabel_WmDU>Development setup</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/first-pr><span class=linkLabel_WmDU>Your first PR</span></a></ul><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class=menu__list-item-collapsible><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role=button aria-expanded=true href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/architecture><span class=categoryLinkLabel_W154>Understand the codebase</span></a></div><ul class=menu__list><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/architecture><span class=linkLabel_WmDU>Architecture</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/testing><span class=linkLabel_WmDU>Testing guide</span></a></ul><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class=menu__list-item-collapsible><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret menu__link--active" role=button aria-expanded=true href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions><span class=categoryLinkLabel_W154>Conventions & playbooks</span></a></div><ul class=menu__list><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions><span class=linkLabel_WmDU>Conventions reference</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link menu__link--active" aria-current=page tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/style-guide><span class=linkLabel_WmDU>Style guide</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/triage><span class=linkLabel_WmDU>Issue triage</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/add-api-module><span class=linkLabel_WmDU>Add a new API module</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/release-branches><span class=linkLabel_WmDU>Release branches & cross-major flow</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/release-branch-protection><span class=linkLabel_WmDU>Release branch protection runbook</span></a><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-2 menu__list-item menu__list-item--collapsed"><div class=menu__list-item-collapsible><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role=button aria-expanded=false tabindex=0 href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/blueprints/documents-api-blueprint><span class=categoryLinkLabel_W154>Blueprints</span></a></div></ul><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class=menu__list-item-collapsible><a class="categoryLink_byQd menu__link menu__link--sublist" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/design-decisions><span class=categoryLinkLabel_W154>Why it's built this way</span></a><button aria-label="Expand sidebar category 'Why it's built this way'" aria-expanded=false type=button class="clean-btn menu__caret"></button></div></ul></nav></div></div></aside><main class=docMainContainer_TBSr><div class="container padding-top--md padding-bottom--lg"><div class=row><div class="col docItemCol_VOVn"><div class=docItemContainer_Djhp><article><nav class="theme-doc-breadcrumbs breadcrumbsContainer_Z_bl" aria-label=Breadcrumbs><ul class=breadcrumbs><li class=breadcrumbs__item><a aria-label="Home page" class=breadcrumbs__link href=/servicenow-sdk-go/pr-preview/pr-1018/><svg viewBox="0 0 24 24" class=breadcrumbHomeIcon_YNFT><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" fill=currentColor /></svg></a><li class=breadcrumbs__item><span class=breadcrumbs__link>Conventions & playbooks</span><li class="breadcrumbs__item breadcrumbs__item--active"><span class=breadcrumbs__link>Style guide</span></ul></nav><div class="tocCollapsible_ETCw theme-doc-toc-mobile tocMobile_ITEo"><button type=button class="clean-btn tocCollapsibleButton_TO0P">On this page</button></div><div class="theme-doc-markdown markdown"><header><h1>Style guide</h1></header>
+<p>This guide describes how everything you write in this repository looks and
+reads: Go source, tests, Gherkin feature files, documentation, commit
+messages, and scripts. Consistent style lets a reviewer spend their time on
+your change instead of its formatting.</p>
+<p>The <a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions>conventions reference</a> covers structure: module anatomy,
+the error taxonomy, and model rules. This guide covers form. Where a rule
+already has a home elsewhere, this guide links to it and doesn't repeat it.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id=how-to-read-the-rules>How to read the rules<a href=#how-to-read-the-rules class=hash-link aria-label="Direct link to How to read the rules" title="Direct link to How to read the rules" translate=no>​</a></h2>
+<p>Each rule carries an enforcement tag:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Tag<th>Meaning<tbody><tr><td><strong>Tool</strong><td>A tool fails your build if you break the rule. The tool is named.<tr><td><strong>Review</strong><td>No tool checks the rule. A reviewer raises it in your pull request.</table>
+<p>The words <em>must</em> and <em>must not</em> mark rules that a tool enforces or that a
+reviewer blocks a merge on. The word <em>should</em> marks a judgment call. Break a
+<em>should</em> rule when you have a reason, and state the reason in the pull
+request.</p>
+<p>Run <code>mise run check</code> before you push. It runs every pull request check that
+works locally.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id=go-source>Go source<a href=#go-source class=hash-link aria-label="Direct link to Go source" title="Direct link to Go source" translate=no>​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id=formatting-and-imports>Formatting and imports<a href=#formatting-and-imports class=hash-link aria-label="Direct link to Formatting and imports" title="Direct link to Formatting and imports" translate=no>​</a></h3>
+<ul>
+<li class="">Format code with <code>gofmt -s</code>. Run <code>mise run go:fmt</code>. <strong>Tool</strong></li>
+<li class="">Put every file's license header first. See <a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions#license-headers>License headers</a>.
+<strong>Tool</strong></li>
+<li class="">Group imports in two blocks: the standard library, then everything else.
+Don't split third-party and module imports into separate blocks. <strong>Review</strong></li>
+<li class="">Import the packages that have a required alias under that alias. For
+example, import <code>.../v2/errors</code> as <code>snerrors</code>. The full list is the
+<code>importas</code> setting in <a href=https://github.com/michaeldcanady/servicenow-sdk-go/blob/main/.golangci.yml target=_blank rel="noopener noreferrer" class=""><code>.golangci.yml</code></a>.
+<strong>Tool</strong></li>
+<li class="">Scope a <code>//nolint</code> directive to one linter, and add a comment that says why.
+A bare <code>//nolint</code> must not appear. <strong>Review</strong></li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id=naming>Naming<a href=#naming class=hash-link aria-label="Direct link to Naming" title="Direct link to Naming" translate=no>​</a></h3>
+<ul>
+<li class="">Name packages in lowercase with no underscores or hyphens. API packages end
+in <code>api</code> (<code>tableapi</code>, <code>policyapi</code>). See <a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/adrs/008-package-symbol-url-naming-independence>ADR 008</a>
+for how package, symbol, and URL names stay independent. <strong>Review</strong></li>
+<li class="">Name files in lowercase <code>snake_case.go</code>. Follow the per-verb file split in
+<a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions#module-anatomy>Module anatomy</a>, for example
+<code>table_request_builder_get_query_parameters.go</code>. <strong>Review</strong></li>
+<li class="">Name request builders and request information types as
+<a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/adrs/009-requestbuilder-requestinformation-naming>ADR 009</a> describes.
+<strong>Review</strong></li>
+<li class="">Name constructors <code>New&lt;X></code>, <code>NewDefault&lt;X></code>, and <code>New&lt;X>Internal</code>. See the
+<a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions#module-anatomy>constructor triad</a>. <strong>Review</strong></li>
+<li class="">Name an interface for what it does, in the form of an agent noun or a
+capability: <code>Revoker</code>, <code>Introspector</code>, <code>PasswordExchanger</code>. Don't prefix it
+with <code>I</code>. <strong>Review</strong></li>
+<li class="">Name acronyms in one case: <code>URL</code>, <code>ID</code>, <code>JWT</code>, <code>HTTPClient</code>. <strong>Review</strong></li>
+<li class="">Name a receiver with a short, stable abbreviation of its role, and use the
+same name on every method of the type. Models use <code>m</code>. Request builders use
+<code>rB</code>. Don't use <code>this</code> or <code>self</code>. <strong>Review</strong></li>
+<li class="">Don't repeat the package name in an exported identifier. Write
+<code>tableapi.NewDefaultTableRequestBuilder</code>, not
+<code>tableapi.TableAPINewDefaultRequestBuilder</code>. <strong>Review</strong></li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id=doc-comments>Doc comments<a href=#doc-comments class=hash-link aria-label="Direct link to Doc comments" title="Direct link to Doc comments" translate=no>​</a></h3>
+<ul>
+<li class="">Document every exported identifier. <strong>Review</strong></li>
+<li class="">Start a doc comment with the identifier's name. Go tooling and <code>go doc</code>
+expect this, so the rule overrides the prose rules below for the first word
+only. <strong>Review</strong></li>
+<li class="">Write complete sentences that end in a period. <strong>Review</strong></li>
+<li class="">Write the rest of the comment to the <a href=#prose class="">prose rules</a> in this guide:
+active voice, present tense, and no Latin abbreviations. <strong>Review</strong></li>
+<li class="">Describe what the identifier does and when it returns an error. Don't
+restate its signature. <strong>Review</strong></li>
+<li class="">Mark a deprecation with the <code>{unreleased}</code> placeholder:
+<code>// Deprecated: deprecated since v{unreleased}. Use X instead.</code> The
+<code>stamp-deprecations</code> workflow replaces the placeholder with the release
+version. <strong>Review</strong></li>
+<li class="">Explain <em>why</em> in an inline comment, not <em>what</em>. Delete a comment that
+repeats the code. <strong>Review</strong></li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id=errors>Errors<a href=#errors class=hash-link aria-label="Direct link to Errors" title="Direct link to Errors" translate=no>​</a></h3>
+<ul>
+<li class="">Return the shared sentinels, and reuse them by identity. See
+<a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions#the-error-taxonomy>The error taxonomy</a>. <strong>Review</strong></li>
+<li class="">Write error strings in lowercase, with no trailing punctuation and no em
+dashes. <strong>Tool</strong> (<code>staticcheck</code>)</li>
+<li class="">Wrap an underlying error with <code>%w</code>, and phrase the message as
+<code>failed to &lt;verb> &lt;object>: %w</code>. <strong>Review</strong></li>
+<li class="">Compare errors with <code>errors.Is</code> and <code>errors.As</code>, never with <code>==</code> or a type
+assertion. <strong>Tool</strong> (<code>errorlint</code>)</li>
+<li class="">Test for nil with <code>conversion.IsNil</code> when the value is an interface. See
+<a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions#the-nil-guard-prologue>The nil-guard prologue</a>. <strong>Review</strong></li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id=structure-and-size>Structure and size<a href=#structure-and-size class=hash-link aria-label="Direct link to Structure and size" title="Direct link to Structure and size" translate=no>​</a></h3>
+<ul>
+<li class="">Keep each function short enough to read without scrolling. A function that
+trips <code>gocognit</code> or <code>gocyclo</code> needs splitting, not a <code>nolint</code>. <strong>Tool</strong></li>
+<li class="">Compose the helpers in <code>internal/</code> before you write your own. See
+<a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions#compose-internal-dont-reinvent>Compose <code>internal/</code></a>.
+<strong>Review</strong></li>
+<li class="">Return early. Handle the error or nil case first and keep the success path
+at the left margin. <strong>Review</strong></li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id=tests>Tests<a href=#tests class=hash-link aria-label="Direct link to Tests" title="Direct link to Tests" translate=no>​</a></h2>
+<p>The <a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/testing>testing guide</a> explains the three test rings and when to use
+each. This section covers how a test reads.</p>
+<ul>
+<li class="">Name a test function <code>Test&lt;Type>_&lt;Method></code> or <code>Test&lt;Function></code>. <strong>Review</strong></li>
+<li class="">Write table-driven tests. Name the field <code>name</code> and put it first in the
+struct. <strong>Review</strong></li>
+<li class="">Name each subtest as a lowercase phrase that states the behavior, so a
+failure explains itself without opening the file. Write
+<code>"returns ErrNilRequestAdapter when the adapter is nil"</code>, not
+<code>"NilAdapter"</code> or <code>"happy path"</code>. <strong>Review</strong></li>
+<li class="">Use <code>require</code> for any check where a failure makes the next line panic or
+meaningless, such as an <code>err</code> check before you dereference a result. Use
+<code>assert</code> for the remaining comparisons. <strong>Tool</strong> (<code>testifylint</code>)</li>
+<li class="">Put the expected value first: <code>assert.Equal(t, expected, actual)</code>. <strong>Tool</strong>
+(<code>testifylint</code>)</li>
+<li class="">Don't call <code>t.Parallel()</code> in a test that calls <code>httpmock.Activate()</code>.
+<code>httpmock</code> replaces the global HTTP transport, so parallel tests race. You
+can use <code>t.Parallel()</code> in tests of pure functions. <strong>Review</strong></li>
+<li class="">Use realistic ServiceNow data, such as <code>INC0010001</code> and 32-character
+<code>sys_id</code> values, not <code>"foo"</code> and <code>"bar"</code>. <strong>Review</strong></li>
+<li class="">Assert the request, not only the response. Check the method, path, query,
+headers, and body. <strong>Review</strong></li>
+<li class="">Include a row for each nil-guard sentinel, one mapped API error, and the
+success path. <strong>Review</strong></li>
+<li class="">Put a test in the same package as the code it covers, in a file named
+<code>&lt;file>_test.go</code>. <strong>Review</strong></li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id=gherkin-feature-files>Gherkin feature files<a href=#gherkin-feature-files class=hash-link aria-label="Direct link to Gherkin feature files" title="Direct link to Gherkin feature files" translate=no>​</a></h2>
+<p>Feature files live in <code>tests/integration/v2/features/&lt;module>/</code>.</p>
+<ul>
+<li class="">Open each feature with the user-story block: <code>As a …</code>, <code>I want …</code>,
+<code>So that …</code>. <strong>Review</strong></li>
+<li class="">Tag the feature with its ring and module, for example
+<code>@integration @mock @cmdb</code>. Tag each scenario with its outcome (<code>@happy</code> or
+<code>@error</code>) and, where it applies, <code>@offline</code> or <code>@e2e</code>. <strong>Review</strong></li>
+<li class="">Put shared setup in a <code>Background</code> section, not in each scenario. <strong>Review</strong></li>
+<li class="">Group scenarios under comment dividers such as <code># ── Happy Path ──</code>. <strong>Review</strong></li>
+<li class="">Write steps in the present tense from the developer's point of view:
+<code>Then the response should not be an error</code>. <strong>Review</strong></li>
+<li class="">Put data in quoted arguments and numbers in the step text, so one step
+definition serves many scenarios. <strong>Review</strong></li>
+<li class="">Keep each scenario to one <code>When</code>. Use <code>And</code> for extra <code>Given</code> and <code>Then</code>
+steps. <strong>Review</strong></li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id=prose>Documentation and prose<a href=#prose class=hash-link aria-label="Direct link to Documentation and prose" title="Direct link to Documentation and prose" translate=no>​</a></h2>
+<p>Everything you write in this repository follows the <a href=https://developers.google.com/style target=_blank rel="noopener noreferrer" class="">Google developer
+documentation style guide</a>. That covers
+docs pages, code comments, commit messages, pull request descriptions, issues,
+and Architecture Decision Records (ADRs). Agents and contributors run the
+<code>google-tech-writing</code> skill (<code>.agents/skills/google-tech-writing</code>) before they
+draft prose.</p>
+<p>In short:</p>
+<ul>
+<li class="">Write in the active voice, second person ("you"), and present tense.</li>
+<li class="">Put the condition before the instruction: "If you add a module, copy
+<code>policyapi/</code>."</li>
+<li class="">Keep sentences short.</li>
+<li class="">Use American spelling and the serial comma.</li>
+<li class="">Write headings in sentence case.</li>
+<li class="">Write descriptive link text. Don't write "click here".</li>
+<li class="">Don't use "please note", "at this time", "simply", "easy", "let's", or
+exclamation points.</li>
+<li class="">Don't use Latin abbreviations. Write "for example", "that is", and "and so
+on".</li>
+<li class="">Don't give software feelings or intent. The SDK doesn't "want" or "know".</li>
+</ul>
+<p><strong>Tool:</strong> Vale checks Markdown and MDX with the Google, <code>write-good</code>, and
+<code>proselint</code> styles. Run <code>mise run docs:lint:changed</code> on your changes. The rest
+of these rules are <strong>Review</strong>.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id=docs-site-pages>Docs site pages<a href=#docs-site-pages class=hash-link aria-label="Direct link to Docs site pages" title="Direct link to Docs site pages" translate=no>​</a></h3>
+<ul>
+<li class="">Put pages in <code>website/docs/</code>, and add each new page to
+<code>website/sidebars.ts</code>. <strong>Review</strong></li>
+<li class="">Start every page with front matter that has a <code>title</code> and a <code>description</code>.
+<strong>Review</strong></li>
+<li class="">Don't paste Go code into a page. Single-source it from
+<code>website/snippets/*.go</code> with the <code>GoSnippet</code> or <code>GoExample</code> component.
+<strong>Tool</strong> (<code>scripts/check-snippet-regions.sh</code>)</li>
+<li class="">Wrap each snippet in matching <code>// [START name]</code> and <code>// [END name]</code> markers.
+Prefix the name with the guide it belongs to, for example
+<code>ag_download</code>. <strong>Tool</strong></li>
+<li class="">Begin each snippet file with the license header and the
+<code>//go:build snippets</code> constraint. <strong>Review</strong></li>
+<li class="">Update the docs site in the same pull request as a change to the exported
+API, or state in the description why you didn't. <strong>Review</strong></li>
+<li class="">Name a package readme <code>Readme.md</code>. <strong>Review</strong></li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id=adrs>ADRs<a href=#adrs class=hash-link aria-label="Direct link to ADRs" title="Direct link to ADRs" translate=no>​</a></h3>
+<ul>
+<li class="">Add an ADR only for a decision that is hard to reverse, surprising without
+context, and the result of a real trade-off. <strong>Review</strong></li>
+<li class="">Number the ADR in sequence. Add it to <code>adrs/index.md</code> and to
+<code>website/sidebars.ts</code>. <strong>Review</strong></li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id=commits-branches-and-pull-requests>Commits, branches, and pull requests<a href=#commits-branches-and-pull-requests class=hash-link aria-label="Direct link to Commits, branches, and pull requests" title="Direct link to Commits, branches, and pull requests" translate=no>​</a></h2>
+<ul>
+<li class="">Write the commit subject and the pull request title as a
+<a href=https://www.conventionalcommits.org/ target=_blank rel="noopener noreferrer" class="">Conventional Commit</a>:
+<code>type(scope): subject</code>. Use the imperative mood, lowercase, and no trailing
+period. <strong>Tool</strong> (title lint in CI)</li>
+<li class="">Use the type that matches the effect on the published SDK: <code>feat</code>, <code>fix</code>,
+<code>refactor</code>, <code>perf</code>, <code>docs</code>, <code>test</code>, or <code>chore</code>. Work on CI, scripts, and
+tooling is always <code>chore</code>. <strong>Review</strong></li>
+<li class="">Use the module or package as the scope, for example <code>feat(credentials)</code>.
+<strong>Review</strong></li>
+<li class="">Mark a breaking change with a <code>BREAKING CHANGE:</code> footer. <strong>Review</strong></li>
+<li class="">Don't edit <code>VERSION</code> or <code>CHANGELOG.md</code>. <code>release-please</code> generates both.
+<strong>Review</strong></li>
+<li class="">Name a branch <code>type/kebab-description</code>, for example
+<code>docs/style-guide</code>. <strong>Review</strong></li>
+<li class="">In the pull request description, say what changed and why, and link the
+issue with <code>Closes #N</code>. <strong>Review</strong></li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id=shell-scripts-and-yaml>Shell scripts and YAML<a href=#shell-scripts-and-yaml class=hash-link aria-label="Direct link to Shell scripts and YAML" title="Direct link to Shell scripts and YAML" translate=no>​</a></h2>
+<ul>
+<li class="">Start each shell script with a shebang and the license header. <strong>Tool</strong>
+(<code>scripts/add-license.sh --check-only</code>)</li>
+<li class="">Run <code>shellcheck</code> on every script. <strong>Tool</strong> (<code>mise run ci:lint</code>)</li>
+<li class="">Run <code>zizmor</code> and <code>actionlint</code> on every workflow. <strong>Tool</strong> (<code>mise run ci:lint</code>)</li>
+<li class="">Explain the <em>why</em> of a non-obvious step in a comment next to it. <strong>Review</strong></li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id=related-pages>Related pages<a href=#related-pages class=hash-link aria-label="Direct link to Related pages" title="Direct link to Related pages" translate=no>​</a></h2>
+<ul>
+<li class=""><a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions>Conventions reference</a>: structure, the error taxonomy, and
+model rules.</li>
+<li class=""><a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/testing>Testing guide</a>: the three test rings and their idioms.</li>
+<li class=""><a class="" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/adrs>Architecture decision records</a>: the reasons behind the
+rules.</li>
+</ul></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href=https://github.com/michaeldcanady/servicenow-sdk-go/tree/main/website/docs/docs/contributing/style-guide.md target=_blank rel="noopener noreferrer" class=theme-edit-this-page><svg fill=currentColor height=20 width=20 viewBox="0 0 40 40" class=iconEdit_Z9Sw aria-hidden=true><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"/></g></svg>Edit this page</a></div><div class="col lastUpdated_JAkA"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/conventions><div class=pagination-nav__sublabel>Previous</div><div class=pagination-nav__label>Conventions reference</div></a><a class="pagination-nav__link pagination-nav__link--next" href=/servicenow-sdk-go/pr-preview/pr-1018/contributing/triage><div class=pagination-nav__sublabel>Next</div><div class=pagination-nav__label>Issue triage</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href=#how-to-read-the-rules class="table-of-contents__link toc-highlight">How to read the rules</a><li><a href=#go-source class="table-of-contents__link toc-highlight">Go source</a><ul><li><a href=#formatting-and-imports class="table-of-contents__link toc-highlight">Formatting and imports</a><li><a href=#naming class="table-of-contents__link toc-highlight">Naming</a><li><a href=#doc-comments class="table-of-contents__link toc-highlight">Doc comments</a><li><a href=#errors class="table-of-contents__link toc-highlight">Errors</a><li><a href=#structure-and-size class="table-of-contents__link toc-highlight">Structure and size</a></ul><li><a href=#tests class="table-of-contents__link toc-highlight">Tests</a><li><a href=#gherkin-feature-files class="table-of-contents__link toc-highlight">Gherkin feature files</a><li><a href=#prose class="table-of-contents__link toc-highlight">Documentation and prose</a><ul><li><a href=#docs-site-pages class="table-of-contents__link toc-highlight">Docs site pages</a><li><a href=#adrs class="table-of-contents__link toc-highlight">ADRs</a></ul><li><a href=#commits-branches-and-pull-requests class="table-of-contents__link toc-highlight">Commits, branches, and pull requests</a><li><a href=#shell-scripts-and-yaml class="table-of-contents__link toc-highlight">Shell scripts and YAML</a><li><a href=#related-pages class="table-of-contents__link toc-highlight">Related pages</a></ul></div></div></div><div class=container_kuvk><span class=prompt_x5_U>Was this page helpful?</span><button type=button class="button button--sm button--outline button--secondary">Yes</button><button type=button class="button button--sm button--outline button--secondary">No</button></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class=footer__title>Docs</div><ul class="footer__items clean-list"><li class=footer__item><a class=footer__link-item href=/servicenow-sdk-go/pr-preview/pr-1018/getting-started>Getting Started</a><li class=footer__item><a class=footer__link-item href=/servicenow-sdk-go/pr-preview/pr-1018/user-guide>User Guide</a><li class=footer__item><a class=footer__link-item href=/servicenow-sdk-go/pr-preview/pr-1018/apis>API Reference</a></ul></div><div class="theme-layout-footer-column col footer__col"><div class=footer__title>Project</div><ul class="footer__items clean-list"><li class=footer__item><a href=https://github.com/michaeldcanady/servicenow-sdk-go/releases target=_blank rel="noopener noreferrer" class=footer__link-item>Releases<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_nPIU><use href=#theme-svg-external-link /></svg></a><li class=footer__item><a href=https://github.com/users/michaeldcanady/projects/7/views/9 target=_blank rel="noopener noreferrer" class=footer__link-item>Roadmap<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_nPIU><use href=#theme-svg-external-link /></svg></a><li class=footer__item><a href=https://github.com/michaeldcanady/servicenow-sdk-go/issues target=_blank rel="noopener noreferrer" class=footer__link-item>Issues<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_nPIU><use href=#theme-svg-external-link /></svg></a></ul></div></div><div class="footer__bottom text--center"><div class=footer__copyright>Community-driven project — not an official ServiceNow product.</div></div></div></footer></div></body>
