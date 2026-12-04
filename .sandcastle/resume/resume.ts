@@ -10,13 +10,19 @@ import { plan, stageOf } from "../shared/lifecycle.ts";
 import { pickable } from "../implement/queue.ts";
 import { MAX_RESUMES, isDue, labeledAt, resumeCount, type TimelineEvent } from "./due.ts";
 
+/** Reports whether the issue used all its resumes and the lifecycle allows stopping it. */
+function resumeCapReached(issue: Awaited<ReturnType<typeof listIssues>>[number], events: readonly TimelineEvent[]): boolean {
+  return resumeCount(events, LABELS.waiting) >= MAX_RESUMES && plan(issue.labels, "stopped") !== undefined;
+}
+
 async function resumeOne(repository: string, issue: Awaited<ReturnType<typeof listIssues>>[number], now: Date): Promise<void> {
   const timeline = JSON.parse((await gh(["api", `repos/${repository}/issues/${issue.number}/timeline`, "--paginate", "--slurp"])).stdout) as TimelineEvent[][];
-  if (!isDue(labeledAt(timeline.flat(), LABELS.waiting), now)) {
+  const events = timeline.flat();
+  if (!isDue(labeledAt(events, LABELS.waiting), now)) {
     return;
   }
   // A cap stops the issue only where the lifecycle allows it. Anywhere else the mark just clears.
-  if (resumeCount(timeline.flat(), LABELS.waiting) >= MAX_RESUMES && plan(issue.labels, "stopped") !== undefined) {
+  if (resumeCapReached(issue, events)) {
     await applyEvent(issue.number, "stopped");
     await comment(issue.number, `This issue hit a usage limit ${MAX_RESUMES} times, so the factory stopped it. A person must decide what happens next.`);
     return;

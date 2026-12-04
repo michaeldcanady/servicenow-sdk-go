@@ -1,7 +1,7 @@
 // Decides when an issue that hit a usage limit may run again. The reset time
 // isn't known, so the factory waits a fixed time after the issue parked.
 
-/** Usage limits reset in windows of about five hours. */
+/** The factory assumes a usage limit resets after about five hours. This value is an estimate. */
 export const RESUME_AFTER_HOURS = 5;
 
 export interface TimelineEvent {

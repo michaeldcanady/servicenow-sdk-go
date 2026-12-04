@@ -7,6 +7,10 @@
 // SDK's own HTTP handling, and a false match would park an issue for hours
 // without spending an attempt.
 
+// The messages below come from the Claude Code CLI's usage-limit output as of
+// late 2026. If the CLI rewords them, a real limit reads as a failure, so
+// re-check these patterns against the CLI output when you upgrade it.
+
 const START = String.raw`^[ \t]*(?:<reason>[ \t]*)?(?:error:[ \t]*)?`;
 const MESSAGES: readonly string[] = [
   String.raw`(?:claude ai )?usage limit reached`,
