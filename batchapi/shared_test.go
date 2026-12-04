@@ -53,6 +53,29 @@ func TestThrowErrors(t *testing.T) {
 			expectedErr: true,
 		},
 		{
+			name: "Nil status",
+			setup: func(m *MockServicedRequest) {
+				m.On("GetStatusCode").Return((*int64)(nil), nil)
+			},
+			expectedErr: false,
+		},
+		{
+			name: "Status below 400",
+			setup: func(m *MockServicedRequest) {
+				m.On("GetStatusCode").Return(internal.ToPointer(int64(399)), nil)
+			},
+			expectedErr: false,
+		},
+		{
+			name: "Empty body",
+			setup: func(m *MockServicedRequest) {
+				m.On("GetStatusCode").Return(internal.ToPointer(int64(400)), nil)
+				m.On("GetErrorMessage").Return((*string)(nil), nil)
+				m.On("GetHeaders").Return([]RestRequestHeader{}, nil)
+			},
+			expectedErr: true,
+		},
+		{
 			name: "Mapped Error",
 			setup: func(m *MockServicedRequest) {
 				m.On("GetStatusCode").Return(internal.ToPointer(int64(400)), nil)
