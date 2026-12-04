@@ -4,8 +4,8 @@ The factory turns triaged GitHub issues into reviewed pull requests. A human
 decides what to build and merges every pull request. The Go SDK imports
 nothing from this directory.
 
-This directory holds the shared core and every flow except the setup wizard,
-which arrives in a later pull request.
+This directory holds the shared core, every flow, and the setup scripts. The
+full guide is on the docs site, at `website/docs/contributing/software-factory.md`.
 
 ## Design
 
@@ -103,8 +103,7 @@ restrictions to them:
 
 Create a GitHub App that has Contents and Pull requests write access and no
 Workflows permission, and store its ID in the repository variable
-`FACTORY_APP_ID`. The setup wizard in a later pull request automates these
-steps.
+`FACTORY_APP_ID`. Run `mise run agent:setup` to do these steps with a wizard.
 
 ## Develop
 

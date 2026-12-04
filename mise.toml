@@ -185,7 +185,7 @@ env = { SHELLCHECK_OPTS = "--severity=warning" }
 run = [
   "zizmor --persona=auditor --collect=all --min-severity=informational --min-confidence=low .",
   "actionlint",
-  "shellcheck scripts/*.sh .mise/tasks/pr/* .mise/tasks/docs/lint/*",
+  "shellcheck scripts/*.sh .mise/tasks/pr/* .mise/tasks/docs/lint/* .mise/tasks/agent/*",
 ]
 
 # Pre-push checks
