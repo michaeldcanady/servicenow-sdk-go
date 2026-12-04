@@ -11,3 +11,15 @@
 # Module dependency changes
 /go.mod @michaeldcanady
 /go.sum @michaeldcanady
+
+# The software factory sends changes to these paths to human review
+# (.sandcastle/shared/protected.ts lists them, and a test keeps both in step).
+/.claude/ @michaeldcanady
+/.githooks/ @michaeldcanady
+/.agents/ @michaeldcanady
+/.opencode/ @michaeldcanady
+/.sandcastle/ @michaeldcanady
+/CLAUDE.md @michaeldcanady
+/website/docs/contributing/adrs/ @michaeldcanady
+/VERSION @michaeldcanady
+/CHANGELOG.md @michaeldcanady
