@@ -118,7 +118,8 @@ The wizard has six stages. The first stage is a safety check. It confirms that
 2. Create the `factory-agent` and `factory-publish` environments.
 3. Store the Claude token in `factory-agent`.
 4. Create a GitHub App with Contents and Pull requests write access, and no
-   Workflows permission. Store its ID in the variable `FACTORY_APP_ID` and its
+   Workflows permission. Store its ID in the variable `FACTORY_APP_ID` (a secret of the
+   same name also works) and its
    private key in the `factory-publish` environment.
 5. Start a dry run of the nightly scan.
 
