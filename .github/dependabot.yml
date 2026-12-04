@@ -125,6 +125,32 @@ updates:
         patterns:
           - "*"
 
+  # The factory's agent workflows. Agent jobs run this code with a Claude
+  # token, so it updates weekly and security updates skip the cooldown.
+  - package-ecosystem: npm
+    directory: /.sandcastle
+    schedule:
+      interval: weekly
+      time: "06:00"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      factory-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      factory-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
   - package-ecosystem: devcontainers
     directory: /
     schedule:

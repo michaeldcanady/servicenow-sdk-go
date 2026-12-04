@@ -1,0 +1,19 @@
+{
+  "name": "servicenow-sdk-go-factory",
+  "private": true,
+  "type": "module",
+  "description": "The software factory: agent workflows that turn triaged issues into reviewed pull requests. The Go SDK imports nothing from this directory.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test --test-reporter=spec */*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "yaml": "^2.5.0"
+  }
+}

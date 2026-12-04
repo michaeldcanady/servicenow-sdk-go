@@ -30,6 +30,8 @@ on:
       - ".codecov.yml"
       - "mise.toml"
       - "scripts/**"
+      - ".sandcastle/**"
+      - ".github/workflows/**"
   pull_request:
     paths:
       - "**.go"
@@ -52,6 +54,8 @@ on:
       - ".codecov.yml"
       - "mise.toml"
       - "scripts/**"
+      - ".sandcastle/**"
+      - ".github/workflows/**"
 concurrency:
   # Scheduled runs carry no head_ref or ref, so without the run_id fallback
   # every weekly run shares one bare group key and cancel-in-progress drops
@@ -80,6 +84,7 @@ jobs:
       github.event_name == 'schedule'
     outputs:
       code: ${{ github.event_name == 'schedule' || steps.filter.outputs.any_changed == 'true' }}
+      agent: ${{ github.event_name == 'schedule' || steps.agent-filter.outputs.any_changed == 'true' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,6 +117,51 @@ jobs:
             .codecov.yml
             mise.toml
             scripts/**
+
+      # The factory's tests also read the workflow files, so any workflow
+      # change runs them.
+      - name: Changed Factory Files
+        if: github.event_name != 'schedule'
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        id: agent-filter
+        with:
+          files: |
+            .sandcastle/**
+            .github/workflows/**
+            mise.toml
+
+  check-agent:
+    name: Check Factory
+    needs:
+      - changes
+    if: ${{ needs.changes.outputs.agent == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout only; the tests read files and call no API
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          # No dependency cache: the install takes seconds, and a cache that a
+          # pull request can write is a cache-poisoning risk (zizmor).
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run --prefix .sandcastle typecheck
+
+      - name: Test
+        run: npm run --prefix .sandcastle test
+
   check-go:
     name: Check Go Modules
     needs:
