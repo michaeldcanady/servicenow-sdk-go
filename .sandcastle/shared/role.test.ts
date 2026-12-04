@@ -20,11 +20,16 @@ describe("ROLES", () => {
     }
   });
 
-  it("points every skill at a skill that exists in the repository", () => {
+  it("points every prompt at a file that exists", () => {
     for (const role of Object.values(ROLES)) {
-      if (role.skill === undefined) continue;
-      assert.ok(existsSync(join(repositoryRoot, ".agents", "skills", role.skill, "SKILL.md")), `${role.name} uses ${role.skill}`);
+      if (role.prompt === undefined) continue;
+      assert.ok(existsSync(join(repositoryRoot, ".sandcastle", "prompts", `${role.prompt}.md`)), `${role.name} uses ${role.prompt}`);
     }
+  });
+
+  it("gives the roles of the spec and implement workflows a prompt", () => {
+    assert.equal(ROLES.specifier.prompt, "specifier");
+    assert.equal(ROLES.implementer.prompt, "implementer");
   });
 
   it("runs every review on Sonnet", () => {

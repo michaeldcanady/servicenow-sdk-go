@@ -4,7 +4,7 @@ import { dirname, join, relative } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { LABELS } from "./labels.ts";
-import { checkAgentJobs, labelLiteralsIn } from "./workflow-rules.ts";
+import { agentJobsIn, checkAgentJobs, labelLiteralsIn } from "./workflow-rules.ts";
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const sandcastle = join(repositoryRoot, ".sandcastle");
@@ -24,6 +24,19 @@ describe("the real workflows", () => {
   it("keep every agent job to one secret and no write permission", () => {
     const violations = files.flatMap((name) => checkAgentJobs(name, readFileSync(join(directory, name), "utf8")));
     assert.deepEqual(violations, []);
+  });
+
+  it("run each role's agent in exactly one job, so the guard has something to check", () => {
+    const found = Object.fromEntries(
+      ["spec.yml", "implement.yml"].map((name) => [name, agentJobsIn(readFileSync(join(directory, name), "utf8"))]),
+    );
+    assert.deepEqual(found, { "spec.yml": ["agent"], "implement.yml": ["agent"] });
+  });
+
+  it("keep the App token out of every job that runs an agent", () => {
+    const source = readFileSync(join(directory, "implement.yml"), "utf8");
+    assert.ok(source.includes("create-github-app-token"), "implement.yml should mint the App token in the publish job");
+    assert.deepEqual(agentJobsIn(source), ["agent"]);
   });
 });
 

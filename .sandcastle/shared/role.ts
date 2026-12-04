@@ -23,8 +23,8 @@ export interface Role {
   readonly name: string;
   /** What starts this role, in plain words. */
   readonly trigger: string;
-  /** The repository skill that the role's prompt invokes, if one exists. */
-  readonly skill: string | undefined;
+  /** The name of the prompt file in prompts/, once the role's pull request adds it. */
+  readonly prompt: string | undefined;
   /** The setting for each situation. Most roles have only "default". */
   readonly settings: Readonly<Record<string, Setting>>;
   /** The secrets this role's job holds. */
@@ -39,28 +39,28 @@ export const ROLES = {
   improver: {
     name: "improver",
     trigger: "The nightly schedule, or a manual dispatch",
-    skill: "improve-codebase-architecture",
+    prompt: undefined,
     settings: { default: sonnetHigh },
     credentials: [AGENT_CREDENTIAL],
   },
   specifier: {
     name: "specifier",
     trigger: "An issue gains the spec label",
-    skill: "to-spec",
+    prompt: "specifier",
     settings: { default: sonnetHigh },
     credentials: [AGENT_CREDENTIAL],
   },
   implementer: {
     name: "implementer",
     trigger: "An issue gains the implement label, or a manual dispatch",
-    skill: "implement-spec",
+    prompt: "implementer",
     settings: { default: sonnetMedium },
     credentials: [AGENT_CREDENTIAL],
   },
   reviewer: {
     name: "reviewer",
     trigger: "A pull request opens or receives a push",
-    skill: "code-review",
+    prompt: undefined,
     // Every review runs on Sonnet. The first review gets more effort.
     settings: { first: sonnetHigh, followup: sonnetMedium },
     credentials: [AGENT_CREDENTIAL],
@@ -68,14 +68,14 @@ export const ROLES = {
   addresser: {
     name: "addresser",
     trigger: "A review of an agent pull request finishes",
-    skill: undefined,
+    prompt: undefined,
     settings: { default: haikuLow },
     credentials: [AGENT_CREDENTIAL],
   },
   retrospector: {
     name: "retrospector",
     trigger: "An agent pull request merges",
-    skill: "retro",
+    prompt: undefined,
     settings: { default: sonnetMedium },
     credentials: [AGENT_CREDENTIAL],
   },

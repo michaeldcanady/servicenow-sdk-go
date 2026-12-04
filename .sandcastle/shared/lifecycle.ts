@@ -178,14 +178,16 @@ export const FLOW_TRIGGER: Record<Flow, string> = {
 };
 
 /**
- * Reports whether a workflow event starts `flow`. The implement flow also
- * starts from a manual dispatch, which picks the next queued issue.
+ * Reports whether a workflow event starts `flow`. A flow starts when someone
+ * adds its label, or from a manual dispatch. The factory dispatches a flow
+ * itself to retry, because a label edit made with the default workflow token
+ * doesn't trigger a workflow.
  */
 export function startsFlow(flow: Flow, eventName: string, eventLabel: string | undefined): boolean {
   if (eventName === "issues") {
     return eventLabel === FLOW_TRIGGER[flow];
   }
-  return flow === "implement" && eventName === "workflow_dispatch";
+  return eventName === "workflow_dispatch";
 }
 
 /** Reports whether the queue may pick an issue: it must be Queued or Recovering, and not waiting. */

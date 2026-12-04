@@ -15,5 +15,8 @@
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "yaml": "^2.5.0"
+  },
+  "dependencies": {
+    "@ai-hero/sandcastle": "^0.18.0"
   }
 }

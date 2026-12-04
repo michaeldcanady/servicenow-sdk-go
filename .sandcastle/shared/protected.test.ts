@@ -12,7 +12,7 @@ describe("tierOf", () => {
       ".github/CODEOWNERS",
       ".claude/settings.json",
       ".githooks/pre-push",
-      ".agents/skills/tdd/SKILL.md",
+      ".agents/skills/google-tech-writing/SKILL.md",
       ".opencode/agents/product-manager.md",
       ".sandcastle/shared/lifecycle.ts",
       "CLAUDE.md",

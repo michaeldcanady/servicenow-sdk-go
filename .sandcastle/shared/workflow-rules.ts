@@ -34,6 +34,17 @@ function secretsIn(text: string): string[] {
   return [...names].sort();
 }
 
+/** Returns the names of the jobs that hold the agent credential. */
+export function agentJobsIn(source: string): string[] {
+  const document: unknown = parse(source);
+  if (!isRecord(document) || !isRecord(document["jobs"])) {
+    return [];
+  }
+  return Object.entries(document["jobs"])
+    .filter(([, job]) => JSON.stringify(job).includes(AGENT_CREDENTIAL))
+    .map(([name]) => name);
+}
+
 /** Checks rules 1 and 2 against one workflow file's source text. */
 export function checkAgentJobs(file: string, source: string): Violation[] {
   const document: unknown = parse(source);

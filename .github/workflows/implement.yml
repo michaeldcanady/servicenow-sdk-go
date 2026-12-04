@@ -1,0 +1,296 @@
+# Implements one queued issue and opens a pull request. A human adds the
+# implement label after reviewing the spec. The factory dispatches this
+# workflow itself to retry and to work through the queue.
+#
+# One run goes at a time, repository-wide.
+#
+# Jobs and their credentials:
+#   gate, claim  read issues and mark one picked, with the default token.
+#   agent        runs the implementer with CLAUDE_CODE_OAUTH_TOKEN and read-only
+#                workflow permissions. It holds no other secret, and its
+#                checkout holds no credentials, so it can't push.
+#   publish      checks the agent's changed paths, pushes the branch, and opens
+#                the pull request with a GitHub App token. It runs no model.
+#   recover      reports an agent job that stopped before it finished.
+#   next         dispatches another run when issues are still queued.
+#
+# Label names live in .sandcastle/shared/labels.ts, and label edits live in
+# .sandcastle/shared/lifecycle.ts. This file names neither.
+name: implement
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: implement
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout only
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Decide whether this event starts the flow
+        id: gate
+        env:
+          FLOW: implement
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_LABEL: ${{ github.event.label.name }}
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/shared/gate.ts
+
+  claim:
+    name: Pick an issue
+    needs: gate
+    if: ${{ needs.gate.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout
+      issues: write # edit labels and comment
+      pull-requests: read # look for an open pull request
+    outputs:
+      picked: ${{ steps.claim.outputs.picked }}
+      branch: ${{ steps.claim.outputs.branch }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Pick the next issue
+        id: claim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT_DIR: ${{ runner.temp }}/implement
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/implement/claim.ts
+
+      - name: Upload the issue
+        if: ${{ steps.claim.outputs.picked != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: implement-issue
+          path: ${{ runner.temp }}/implement/issue.json
+          if-no-files-found: error
+
+  agent:
+    name: Implement the issue
+    needs: claim
+    if: ${{ needs.claim.outputs.picked != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read # checkout only
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      # The implementer runs `mise run check`, so it needs every tool that
+      # mise.toml pins.
+      - name: Install tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
+
+      - name: Install dependencies
+        run: |
+          npm ci --prefix .sandcastle --no-audit --no-fund
+          npm install --global @anthropic-ai/claude-code@2.1.337
+
+      - name: Download the issue
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: implement-issue
+          path: ${{ runner.temp }}/implement
+
+      - name: Read the agent identity
+        id: identity
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/shared/identity.ts
+
+      - name: Create the branch under the agent's identity
+        env:
+          BRANCH: ${{ needs.claim.outputs.branch }}
+          AGENT_NAME: ${{ steps.identity.outputs.name }}
+          AGENT_EMAIL: ${{ steps.identity.outputs.email }}
+        run: |
+          git config user.name "$AGENT_NAME"
+          git config user.email "$AGENT_EMAIL"
+          git checkout -b "$BRANCH" origin/main
+
+      - name: Run the implementer
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUT_DIR: ${{ runner.temp }}/implement
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/implement/implement.ts
+
+      - name: Bundle the commits
+        env:
+          OUT_DIR: ${{ runner.temp }}/implement
+        run: |
+          if [ "$(git rev-list --count origin/main..HEAD)" -gt 0 ]; then
+            git bundle create "$OUT_DIR/branch.bundle" origin/main..HEAD
+          fi
+
+      - name: Upload the result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: implement-result
+          path: |
+            ${{ runner.temp }}/implement/result.json
+            ${{ runner.temp }}/implement/notes.md
+            ${{ runner.temp }}/implement/branch.bundle
+          if-no-files-found: ignore
+
+  publish:
+    name: Open the pull request
+    needs: [claim, agent]
+    if: ${{ always() && needs.claim.outputs.picked != '' && needs.agent.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout; the App token pushes
+      issues: write # edit labels and comment
+      pull-requests: read # the App token opens the pull request
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Download the issue and the result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: implement-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/implement
+
+      # The App has no Workflows permission, so a push that changes a workflow
+      # file fails even if the path guard misses it.
+      - name: Create the App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Publish the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          OUT_DIR: ${{ runner.temp }}/implement
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/implement/publish.ts
+
+  recover:
+    name: Report a stopped run
+    needs: [claim, agent]
+    if: ${{ always() && needs.claim.outputs.picked != '' && (needs.agent.result == 'failure' || needs.agent.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout
+      issues: write # edit labels and comment
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Report the failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ needs.claim.outputs.picked }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/implement/recover.ts
+
+  next:
+    name: Start the next run
+    needs: [claim, publish, recover]
+    if: ${{ always() && needs.claim.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout
+      issues: read # list the queue
+      actions: write # dispatch the next run
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Dispatch the next run when issues are queued
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: implement.yml
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/implement/next.ts
