@@ -28,8 +28,10 @@ themselves are the reference: read one if you need a worked example.
 ## Follow the style guide
 
 The repo's style rules for Go code, tests, Gherkin features, docs, and commits are in
-`website/docs/contributing/style-guide.md`. Read it before you write or review code. Each rule
-carries a **Tool** or **Review** tag that says whether CI or a reviewer enforces it.
+`website/docs/contributing/style-guide.md`. Run the `style-guide` skill (`.agents/skills/style-guide`) before you write or review code, tests,
+feature files, docs, scripts, or commit text. Each rule carries a **Tool** or **Review** tag that
+says whether CI or a reviewer enforces it. Report deviations you find to the `product-manager`
+agent; don't fix them as a side effect.
 
 ## Consult the ADRs before you act
 

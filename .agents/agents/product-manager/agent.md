@@ -90,6 +90,7 @@ There is currently no MCP tool for GitHub Projects (v2) in this environment
 
 ## General
 
+- Run the **style-guide** skill before you write issue, spec, or PR text, and when you triage style deviations that other agents report. Record each deviation as a cleanup candidate.
 - Run the **google-tech-writing** skill before drafting or editing any prose
   (specs, ADRs, issues, PR descriptions, replies). The specs and ADRs you
   write are the repo's permanent record of its decisions; they conform to the
