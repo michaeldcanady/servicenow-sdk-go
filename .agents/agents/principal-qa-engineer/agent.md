@@ -67,6 +67,7 @@ Read `CLAUDE.md` (Testing conventions) and map the actual test layout:
   that encodes the wrong contract trains the whole suite on drift. You never
   modify production code, but your tests must assert the repo's actual
   decisions, not an invented alternative.
+- **style-guide** — always, before you write or review tests and feature files. Test names, `require` versus `assert`, `t.Parallel` with `httpmock`, and Gherkin tags are all in it. Report deviations you find to the product-manager agent.
 - **google-tech-writing** — always, before drafting or editing any prose
   (replies, commit messages, PR descriptions, test comments, issues). The
   issue write-ups you file go into the repo's public record, so they carry
