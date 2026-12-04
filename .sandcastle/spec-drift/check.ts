@@ -1,0 +1,51 @@
+// Marks specs that a merged change has made stale. It reads issues in the
+// Specced and Queued stages, compares each spec's files against the commits
+// that landed since the spec was written, and marks the issue drifted. It
+// holds the default token and runs no model.
+
+import { isMain } from "../shared/env.ts";
+import { gh, git } from "../shared/gh.ts";
+import { comment, listIssues } from "../shared/issue.ts";
+import { LABELS } from "../shared/labels.ts";
+import { driftEdit, editArgs, stageOf } from "../shared/lifecycle.ts";
+import { specBaseOf } from "../spec/spec-output.ts";
+import { driftedPaths, listedPaths } from "./drift.ts";
+
+async function main(): Promise<void> {
+  const seen = new Map<number, Awaited<ReturnType<typeof listIssues>>[number]>();
+  for (const label of [LABELS.candidate, LABELS.implement]) {
+    for (const issue of await listIssues(label)) {
+      seen.set(issue.number, issue);
+    }
+  }
+  for (const issue of seen.values()) {
+    const stage = stageOf(issue.labels);
+    if ((stage !== "Specced" && stage !== "Queued") || issue.labels.includes(LABELS.drifted)) {
+      continue;
+    }
+    const base = specBaseOf(issue.body);
+    const listed = listedPaths(issue.body);
+    if (base === undefined || listed.length === 0) {
+      continue; // Not a factory spec, so there's nothing to compare.
+    }
+    const diff = await git(["diff", "--name-only", `${base}..origin/main`], { allowFailure: true });
+    if (diff.exitCode !== 0) {
+      console.log(`Issue #${issue.number}: the base commit ${base} isn't in the history, so it skips the check.`);
+      continue;
+    }
+    const drifted = driftedPaths(listed, diff.stdout.split("\n").filter((line) => line !== ""));
+    if (drifted.length === 0) {
+      continue;
+    }
+    await gh(["issue", "edit", String(issue.number), ...editArgs(driftEdit(issue.labels))]);
+    await comment(
+      issue.number,
+      `Files that this spec lists changed on main after the spec was written:\n\n${drifted.map((path) => `- \`${path}\``).join("\n")}\n\nThe queue skips this issue until a person re-checks it. To write a new spec, add the spec label. To use the spec as written, add the implement label.`,
+    );
+    console.log(`Marked issue #${issue.number} drifted.`);
+  }
+}
+
+if (isMain(import.meta.url)) {
+  await main();
+}

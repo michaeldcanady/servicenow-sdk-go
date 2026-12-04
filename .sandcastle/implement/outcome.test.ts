@@ -68,3 +68,14 @@ describe("ALL_SIGNALS", () => {
     ]);
   });
 });
+
+describe("usage limits", () => {
+  it("judges a limit message as a limit, not a failure", () => {
+    assert.deepEqual(judge("<reason>Claude AI usage limit reached</reason>", 0), { kind: "limit", reason: "Claude AI usage limit reached" });
+    assert.equal(eventFor({ kind: "limit", reason: "x" }), "limit-hit");
+  });
+
+  it("keeps an ordinary failure a failure", () => {
+    assert.equal(judge("<reason>tests failed</reason>", 0).kind, "failed");
+  });
+});

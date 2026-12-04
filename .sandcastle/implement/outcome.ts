@@ -3,6 +3,7 @@
 // and leaves at least one commit.
 
 import type { IssueEvent } from "../shared/lifecycle.ts";
+import { isUsageLimit } from "../shared/usage-limit.ts";
 
 /** The signals that mean the agent chose to stop, and why each one exists. */
 export const STOP_SIGNALS = {
@@ -15,7 +16,8 @@ export type StopSignal = keyof typeof STOP_SIGNALS;
 export type Outcome =
   | { readonly kind: "complete" }
   | { readonly kind: "stopped"; readonly signal: StopSignal; readonly reason: string }
-  | { readonly kind: "failed"; readonly reason: string };
+  | { readonly kind: "failed"; readonly reason: string }
+  | { readonly kind: "limit"; readonly reason: string };
 
 const COMPLETE = "<promise>COMPLETE</promise>";
 
@@ -45,7 +47,8 @@ export function judge(stdout: string, commitCount: number): Outcome {
     }
   }
   if (!stdout.includes(COMPLETE)) {
-    return { kind: "failed", reason: reasonIn(stdout, "the run ended without a completion signal") };
+    const reason = reasonIn(stdout, "the run ended without a completion signal");
+    return isUsageLimit(reason) ? { kind: "limit", reason } : { kind: "failed", reason };
   }
   if (commitCount === 0) {
     return { kind: "failed", reason: "the run signaled completion but made no commits" };
@@ -62,5 +65,7 @@ export function eventFor(outcome: Outcome): IssueEvent {
       return "stopped";
     case "failed":
       return "run-failed";
+    case "limit":
+      return "limit-hit";
   }
 }

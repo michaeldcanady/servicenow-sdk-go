@@ -32,6 +32,11 @@ describe("ROLES", () => {
     assert.equal(ROLES.implementer.prompt, "implementer");
   });
 
+  it("gives the roles of the nightly workflows a prompt", () => {
+    assert.equal(ROLES.improver.prompt, "improver");
+    assert.equal(ROLES.retrospector.prompt, "retrospector");
+  });
+
   it("gives the roles of the review workflows a prompt", () => {
     assert.equal(ROLES.reviewer.prompt, "reviewer");
     assert.equal(ROLES.addresser.prompt, "addresser");

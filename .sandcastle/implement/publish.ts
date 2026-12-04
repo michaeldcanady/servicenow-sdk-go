@@ -36,6 +36,8 @@ function describe(outcome: Outcome): string {
       return `The implementer stopped (${outcome.signal}: ${STOP_SIGNALS[outcome.signal]}). ${outcome.reason}`;
     case "failed":
       return `The implementer failed. ${outcome.reason}`;
+    case "limit":
+      return `The implementer hit a usage limit, so the factory queues this issue again after the limit resets. ${outcome.reason}`;
   }
 }
 

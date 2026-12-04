@@ -4,9 +4,8 @@ The factory turns triaged GitHub issues into reviewed pull requests. A human
 decides what to build and merges every pull request. The Go SDK imports
 nothing from this directory.
 
-This directory holds the shared core and the spec, implement, review, and
-address flows. The nightly scan and reporting workflows arrive in a later pull
-request.
+This directory holds the shared core and every flow except the setup wizard,
+which arrives in a later pull request.
 
 ## Design
 
@@ -45,6 +44,24 @@ request.
   token. The push starts the next review. Each pull request gets two rounds,
   and a one-way door never gets one.
 
+- **Improve** (`.github/workflows/improve.yml`): every night at 06:00 UTC, the
+  improver scans the code for places to deepen a module and files up to three
+  candidate issues. A candidate is a note, and a person adds the spec label to
+  get a spec. The scan pauses at ten open candidates and skips a night when main
+  has had no commit in 25 hours. A manual dispatch is a dry run unless you
+  clear the option.
+- **Retro** (`.github/workflows/retro.yml`): when an agent pull request ends,
+  a script moves its issue's labels. After a merge, the retrospector reads the
+  reviews and files at most two candidate issues about the agents' environment.
+- **Spec drift** (`.github/workflows/spec-drift.yml`): every day, a script
+  compares each spec's `## Files` list with the commits that landed since the
+  spec was written. It marks the issue drifted, and the queue skips it.
+- **Resume** (`.github/workflows/resume.yml`): every hour, a script clears the
+  waiting mark from issues that hit a usage limit five hours ago, and starts
+  their flow again. The reset time isn't known, so five hours is a guess.
+- **Report** (`.github/workflows/report.yml`): every Monday at 07:00 UTC, a
+  script comments a summary on the issue titled "Factory weekly report".
+
 Each flow splits into jobs by credential. The agent job holds
 `CLAUDE_CODE_OAUTH_TOKEN` and read-only workflow permissions, and nothing else.
 The publish job holds a GitHub App token and runs no model. The default
@@ -68,8 +85,10 @@ workflow, so the factory dispatches a retry itself.
 | `implement/` | The implement flow: queue, preflight, run, path guard, publish. |
 | `pr-review/` | The review flow: apidiff, door rules, diff mapping, review schema and rendering. |
 | `address-review/` | The address flow: finding selection, round counting, push checks. |
+| `improve/`, `retro/` | The nightly scan and the retrospective: night rules, duplicate check, output schemas. |
+| `spec-drift/`, `resume/`, `report/` | The scripts that run without a model. |
 
-Three prompts adapt skills from [mattpocock/skills](https://github.com/mattpocock/skills)
+Five prompts adapt skills from [mattpocock/skills](https://github.com/mattpocock/skills)
 (MIT License). Each prompt file credits its source.
 
 ## Set up

@@ -7,6 +7,7 @@ import {
   STAGES,
   TABLE,
   addressDecision,
+  driftEdit,
   editArgs,
   isPickable,
   needsHumanEdit,
@@ -235,6 +236,7 @@ describe("isPickable", () => {
     assert.equal(isPickable([L.implement, L.waiting]), false);
     assert.equal(isPickable([L.candidate]), false);
     assert.equal(isPickable([L.blocked, L.implement]), false);
+    assert.equal(isPickable([L.implement, L.drifted]), false);
     assert.equal(isPickable([]), false);
   });
 });
@@ -329,5 +331,23 @@ describe("addressDecision", () => {
 
   it("never addresses a one-way door automatically", () => {
     assert.equal(addressDecision("one-way", 0), "needs-human");
+  });
+});
+
+describe("driftEdit", () => {
+  it("marks a spec once", () => {
+    assert.deepEqual(driftEdit([L.candidate]), { add: [L.drifted], remove: [] });
+    assert.deepEqual(driftEdit([L.candidate, L.drifted]), { add: [], remove: [] });
+  });
+
+  it("is cleared by a new spec, a queue request, or a finished spec", () => {
+    for (const event of ["human-requests-spec", "human-queues"] as const) {
+      const planned = plan([L.candidate, L.drifted], event);
+      assert.ok(planned, event);
+      assert.ok(planned.edit.remove.includes(L.drifted), event);
+    }
+    const finished = plan([L.spec, L.drifted], "spec-finished");
+    assert.ok(finished);
+    assert.ok(finished.edit.remove.includes(L.drifted));
   });
 });
