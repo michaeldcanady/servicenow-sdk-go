@@ -53,4 +53,3 @@ _Avoid_: risk level, severity
 **Drift**:
 The state of a spec when a later commit changed a file that the spec lists. A drifted issue leaves the implement queue until a person re-checks it.
 _Avoid_: stale spec, outdated spec
-

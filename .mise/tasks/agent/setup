@@ -224,11 +224,6 @@ requires_owner_review() {
   [[ "$(gh api "repos/$REPO/rules/branches/main" --jq '[.[] | select(.type == "pull_request") | .parameters.require_code_owner_review] | any' 2>/dev/null || echo false)" == "true" ]]
 }
 
-# human_review_paths prints each entry of HUMAN_REVIEW_PATHS from the source of truth.
-human_review_paths() {
-  sed -n '/HUMAN_REVIEW_PATHS = \[/,/\] as const/p' .sandcastle/shared/protected.ts | grep -oE '"[^"]+"' | tr -d '"'
-}
-
 run_wizard() {
 
 TOTAL_STAGES=6
@@ -256,10 +251,13 @@ else
   warn "main has no branch protection or ruleset, so an agent pull request could merge without review."
   UNSAFE=1
 fi
+npm ci --prefix .sandcastle --no-audit --no-fund >/dev/null
+if ! owners_output=$(.sandcastle/node_modules/.bin/tsx .sandcastle/setup/check-owners.ts); then
+  warn "couldn't check CODEOWNERS. Run 'npm test --prefix .sandcastle' to see why."
+  exit 1
+fi
 MISSING_OWNERS=()
-while IFS= read -r path; do
-  grep -qE "^/${path//./\\.}([[:space:]]|$)" .github/CODEOWNERS 2>/dev/null || MISSING_OWNERS+=("$path")
-done < <(human_review_paths)
+[[ -z "$owners_output" ]] || mapfile -t MISSING_OWNERS <<<"$owners_output"
 if (( ${#MISSING_OWNERS[@]} == 0 )); then
   say "✓ CODEOWNERS covers the factory's paths."
 else
@@ -273,7 +271,6 @@ fi
 stage "Create the factory labels"
 say "The factory marks issues and pull requests with labels such as 'agent: spec'."
 say "This creates any that are missing, and leaves existing ones alone."
-npm ci --prefix .sandcastle --no-audit --no-fund >/dev/null
 .sandcastle/node_modules/.bin/tsx .sandcastle/setup/labels.ts
 pause "Press Enter to continue."
 
