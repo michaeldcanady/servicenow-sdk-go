@@ -88,6 +88,21 @@ export async function applyEvent(number: number, event: IssueEvent): Promise<Pla
   return planned;
 }
 
+/** How far back closed issues count as ideas that a person already rejected or finished. */
+const CLOSED_WINDOW_DAYS = 180;
+
+/**
+ * Returns the titles of every open issue and of the issues that closed in the
+ * last 180 days. The nightly scan and the retrospective use it to skip an idea
+ * that someone already filed.
+ */
+export async function existingTitles(now: Date = new Date()): Promise<string[]> {
+  const since = new Date(now.getTime() - CLOSED_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const read = async (args: readonly string[]): Promise<string[]> =>
+    (JSON.parse((await gh(["issue", "list", ...args, "--limit", "5000", "--json", "title"])).stdout) as { title: string }[]).map((issue) => issue.title);
+  return [...(await read(["--state", "open"])), ...(await read(["--state", "closed", "--search", `closed:>=${since}`]))];
+}
+
 const MAX_COMMENTS = 3;
 const MAX_COMMENT_LENGTH = 2000;
 

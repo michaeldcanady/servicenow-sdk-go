@@ -101,7 +101,7 @@ export const TABLE: readonly Row[] = [
     "stopped",
     "Blocked",
     [L.blocked],
-    [L.spec, L.implement, L.inProgress, L.recovered],
+    [L.spec, L.implement, L.inProgress, L.recovered, L.waiting],
   ),
 
   // The pull request ends.

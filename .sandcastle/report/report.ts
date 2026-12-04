@@ -21,10 +21,10 @@ async function main(): Promise<void> {
   const since = new Date(until.getTime() - 7 * 24 * 3_600_000);
 
   const factory: string[] = Object.values(LABELS);
-  const issues = (JSON.parse((await gh(["issue", "list", "--state", "open", "--limit", "500", "--json", "labels"])).stdout) as { labels: { name: string }[] }[])
+  const issues = (JSON.parse((await gh(["issue", "list", "--state", "open", "--limit", "5000", "--json", "labels"])).stdout) as { labels: { name: string }[] }[])
     .map((issue): IssueFacts => ({ labels: issue.labels.map((label) => label.name) }))
     .filter((issue) => issue.labels.some((label) => factory.includes(label)));
-  const prs = (JSON.parse((await gh(["pr", "list", "--state", "all", "--limit", "300", "--json", "state,createdAt,mergedAt,closedAt,labels,headRefName"])).stdout) as (Omit<PrRow, "labels"> & { labels: { name: string }[] })[])
+  const prs = (JSON.parse((await gh(["pr", "list", "--state", "all", "--limit", "5000", "--json", "state,createdAt,mergedAt,closedAt,labels,headRefName"])).stdout) as (Omit<PrRow, "labels"> & { labels: { name: string }[] })[])
     .filter((pr) => pr.headRefName.startsWith(BRANCH_PREFIX))
     .map((pr): PrFacts => ({ state: pr.state, createdAt: pr.createdAt, mergedAt: pr.mergedAt, closedAt: pr.closedAt, labels: pr.labels.map((label) => label.name) }));
 

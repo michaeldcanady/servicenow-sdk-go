@@ -351,3 +351,15 @@ describe("driftEdit", () => {
     assert.ok(finished.edit.remove.includes(L.drifted));
   });
 });
+
+describe("stopped", () => {
+  it("clears the waiting mark, so a stopped issue leaves the resume sweep", () => {
+    for (const stage of ["NeedsSpec", "Queued", "InProgress", "Recovering"] as const) {
+      const labels = [...BASE[stage], L.waiting];
+      const planned = plan(labels, "stopped");
+      assert.ok(planned, stage);
+      assert.equal(stageOf(apply(labels, planned.edit)), "Blocked");
+      assert.equal(apply(labels, planned.edit).includes(L.waiting), false, stage);
+    }
+  });
+});

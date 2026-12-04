@@ -11,9 +11,14 @@ export function listedPaths(body: string): string[] {
   }
   const paths: string[] = [];
   for (const line of section.split("\n")) {
-    const match = /^\s*[-*]\s+`?([^\s`:]+)`?/.exec(line);
-    if (match?.[1] !== undefined) {
-      paths.push(match[1].replace(/\/+$/, ""));
+    const bullet = /^\s*[-*]\s+(.*)$/.exec(line)?.[1];
+    if (bullet === undefined) {
+      continue;
+    }
+    // Prefer a backticked path, so "- Create `core/page.go`" records the path and not "Create".
+    const found = /`([^`\s]+)`/.exec(bullet)?.[1] ?? /^([^\s:]+)/.exec(bullet)?.[1];
+    if (found !== undefined) {
+      paths.push(found.replace(/\/+$/, ""));
     }
   }
   return paths;

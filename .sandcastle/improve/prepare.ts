@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMain, requireEnv, setOutput } from "../shared/env.ts";
 import { gh, git } from "../shared/gh.ts";
+import { existingTitles } from "../shared/issue.ts";
 import { LABELS } from "../shared/labels.ts";
 import { decideNight } from "./night.ts";
 
@@ -22,9 +23,8 @@ async function main(): Promise<void> {
     setOutput("go", "false");
     return;
   }
-  // Every open and recently closed issue counts, so the scan doesn't repeat an idea that a person rejected.
-  const open = JSON.parse((await gh(["issue", "list", "--state", "all", "--limit", "300", "--json", "title"])).stdout) as { title: string }[];
-  writeFileSync(join(outDir, "existing.json"), JSON.stringify(open.map((issue) => issue.title)));
+  // Every open issue and every recently closed issue counts, so the scan doesn't repeat an idea that a person rejected.
+  writeFileSync(join(outDir, "existing.json"), JSON.stringify(await existingTitles()));
   writeFileSync(join(outDir, "limit.txt"), String(decision.limit));
   setOutput("go", "true");
 }

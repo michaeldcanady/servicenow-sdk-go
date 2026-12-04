@@ -2,7 +2,7 @@
 // The specifier writes the spec after a person asks for one.
 
 import { z } from "zod";
-import { LABELS, typeLabel as typeLabelOf } from "../shared/labels.ts";
+import { LABELS, typeLabel } from "../shared/labels.ts";
 import { MAX_NEW_PER_NIGHT } from "./night.ts";
 
 export const CANDIDATE_TYPES = ["refactor", "test", "documentation", "bug", "devops"] as const;
@@ -23,11 +23,6 @@ const Candidate = z.object({
 export const CandidatesSchema = z.object({ candidates: z.array(Candidate).max(MAX_NEW_PER_NIGHT) });
 export type Candidates = z.infer<typeof CandidatesSchema>;
 export type Candidate = z.infer<typeof Candidate>;
-
-/** Returns the repository's type label for a candidate. */
-export function typeLabel(type: CandidateType): string {
-  return typeLabelOf(type);
-}
 
 export function strengthLabel(strength: Candidate["strength"]): string {
   return strength === "strong" ? LABELS.strengthStrong : LABELS.strengthExplore;

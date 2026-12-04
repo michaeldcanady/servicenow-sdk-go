@@ -16,8 +16,12 @@ export function issueOfBranch(branch: string): number | undefined {
   if (!branch.startsWith(BRANCH_PREFIX)) {
     return undefined;
   }
-  const number = Number(branch.slice(BRANCH_PREFIX.length));
-  return Number.isInteger(number) && number > 0 ? number : undefined;
+  const suffix = branch.slice(BRANCH_PREFIX.length);
+  // Accept decimal digits only. Number("1e2") is 100, and a branch name must not reach another issue.
+  if (!/^[1-9]\d{0,8}$/.test(suffix)) {
+    return undefined;
+  }
+  return Number(suffix);
 }
 
 async function main(): Promise<void> {
@@ -34,7 +38,13 @@ async function main(): Promise<void> {
     return;
   }
   const issue = await viewIssue(issueNumber);
-  if (stageOf(issue.labels) === "PrOpen") {
+  // Agent pull requests for one issue share a branch name. Skip a pull request that isn't the current one.
+  const open = JSON.parse((await gh(["pr", "list", "--head", branch, "--state", "open", "--json", "number"])).stdout) as { number: number }[];
+  const current = open.every((pr) => pr.number === number);
+  if (!current) {
+    console.log(`Another pull request is open for issue #${issueNumber}, so pull request #${number} leaves its labels alone.`);
+  }
+  if (current && stageOf(issue.labels) === "PrOpen") {
     await applyEvent(issueNumber, merged ? "pr-merged" : "pr-closed");
   }
   if (!merged) {

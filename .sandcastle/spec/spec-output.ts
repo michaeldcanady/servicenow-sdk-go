@@ -62,7 +62,11 @@ export function specProblems(spec: string): string[] {
   return problems;
 }
 
-const BASE_MARKER = /^<!-- spec-base: ([0-9a-f]{7,40}) -->\s*\n?/;
+const MARKER_LINE = String.raw`<!-- spec-(?:base|checked): [0-9a-f]{7,40} -->[ \t]*\n?`;
+/** The hidden lines at the top of a body that record the spec's commits. */
+const MARKERS = new RegExp(`^(?:${MARKER_LINE})+`);
+const BASE_MARKER = /^<!-- spec-base: ([0-9a-f]{7,40}) -->/;
+const CHECKED_MARKER = /<!-- spec-checked: ([0-9a-f]{7,40}) -->/;
 
 /**
  * Returns the issue body: a hidden line that records the commit the spec was
@@ -81,9 +85,28 @@ export function specBaseOf(body: string): string | undefined {
   return BASE_MARKER.exec(body.trimStart())?.[1];
 }
 
+/** Returns the commit that a drift check last flagged, or undefined when none did. */
+export function specCheckedOf(body: string): string | undefined {
+  const markers = MARKERS.exec(body.trimStart())?.[0];
+  return markers === undefined ? undefined : CHECKED_MARKER.exec(markers)?.[1];
+}
+
+/**
+ * Records the commit that a drift check flagged. The next check compares from
+ * this commit, so a person who removes the drifted label accepts the changes
+ * up to it. A new spec rewrites the body and drops the record.
+ */
+export function stampChecked(body: string, commit: string): string {
+  const text = body.trimStart();
+  const markers = (MARKERS.exec(text)?.[0] ?? "").replace(new RegExp(`<!-- spec-checked: [0-9a-f]{7,40} -->[ \\t]*\\n?`, "g"), "");
+  const rest = text.slice(MARKERS.exec(text)?.[0].length ?? 0);
+  const base = markers.endsWith("\n") || markers === "" ? markers : `${markers}\n`;
+  return `${base}<!-- spec-checked: ${commit} -->\n${rest}`;
+}
+
 /** Returns the original note from a body that composeBody wrote, or the whole body when it has none. */
 export function originalNoteOf(body: string): string {
-  const text = body.trimStart().replace(BASE_MARKER, "");
+  const text = body.trimStart().replace(MARKERS, "");
   const marker = /^##\s+Original note\s*$/im.exec(text);
   return marker === null ? text.trim() : text.slice(marker.index + marker[0].length).trim();
 }
