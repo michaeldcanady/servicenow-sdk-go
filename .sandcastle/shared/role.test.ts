@@ -59,6 +59,20 @@ describe("ROLES", () => {
     }
   });
 
+  it("caps every role's turns and spend with a positive limit", () => {
+    for (const role of Object.values(ROLES)) {
+      for (const [situation, setting] of Object.entries(role.settings)) {
+        assert.ok(setting.limits.maxTurns > 0, `${role.name}/${situation} maxTurns`);
+        assert.ok(setting.limits.maxBudgetUsd > 0, `${role.name}/${situation} maxBudgetUsd`);
+      }
+    }
+  });
+
+  it("gives the implementer the largest budget, because it writes and tests code", () => {
+    const budgets = Object.values(ROLES).flatMap((role) => Object.values(role.settings).map((setting) => setting.limits.maxBudgetUsd));
+    assert.equal(settingFor("implementer").limits.maxBudgetUsd, Math.max(...budgets));
+  });
+
   it("never uses Opus", () => {
     for (const role of Object.values(ROLES)) {
       for (const setting of Object.values(role.settings)) {

@@ -14,9 +14,17 @@ export type Model = (typeof MODELS)[keyof typeof MODELS];
 
 export type Effort = "low" | "medium" | "high";
 
+export interface Limits {
+  /** Stop one agent invocation after this many agentic turns. */
+  readonly maxTurns: number;
+  /** Stop one agent invocation once its estimated spend reaches this many US dollars. */
+  readonly maxBudgetUsd: number;
+}
+
 export interface Setting {
   readonly model: Model;
   readonly effort: Effort;
+  readonly limits: Limits;
 }
 
 export interface Role {
@@ -31,30 +39,35 @@ export interface Role {
   readonly credentials: readonly string[];
 }
 
-const sonnetHigh: Setting = { model: MODELS.sonnet, effort: "high" };
-const sonnetMedium: Setting = { model: MODELS.sonnet, effort: "medium" };
-const haikuLow: Setting = { model: MODELS.haiku, effort: "low" };
+// The limits are starting points. They apply to one invocation, not a whole
+// run, and spend can pass a cap slightly. Tune them after you see real runs.
+const sonnetHigh = (limits: Limits): Setting => ({ model: MODELS.sonnet, effort: "high", limits });
+const sonnetMedium = (limits: Limits): Setting => ({ model: MODELS.sonnet, effort: "medium", limits });
+const haikuLow = (limits: Limits): Setting => ({ model: MODELS.haiku, effort: "low", limits });
+
+const SMALL: Limits = { maxTurns: 40, maxBudgetUsd: 3 };
+const LARGE: Limits = { maxTurns: 150, maxBudgetUsd: 15 };
 
 export const ROLES = {
   improver: {
     name: "improver",
     trigger: "The nightly schedule, or a manual dispatch",
     prompt: undefined,
-    settings: { default: sonnetHigh },
+    settings: { default: sonnetHigh({ maxTurns: 60, maxBudgetUsd: 5 }) },
     credentials: [AGENT_CREDENTIAL],
   },
   specifier: {
     name: "specifier",
     trigger: "An issue gains the spec label",
     prompt: "specifier",
-    settings: { default: sonnetHigh },
+    settings: { default: sonnetHigh(SMALL) },
     credentials: [AGENT_CREDENTIAL],
   },
   implementer: {
     name: "implementer",
     trigger: "An issue gains the implement label, or a manual dispatch",
     prompt: "implementer",
-    settings: { default: sonnetMedium },
+    settings: { default: sonnetMedium(LARGE) },
     credentials: [AGENT_CREDENTIAL],
   },
   reviewer: {
@@ -62,21 +75,21 @@ export const ROLES = {
     trigger: "A pull request opens or receives a push",
     prompt: undefined,
     // Every review runs on Sonnet. The first review gets more effort.
-    settings: { first: sonnetHigh, followup: sonnetMedium },
+    settings: { first: sonnetHigh(SMALL), followup: sonnetMedium({ maxTurns: 30, maxBudgetUsd: 2 }) },
     credentials: [AGENT_CREDENTIAL],
   },
   addresser: {
     name: "addresser",
     trigger: "A review of an agent pull request finishes",
     prompt: undefined,
-    settings: { default: haikuLow },
+    settings: { default: haikuLow({ maxTurns: 30, maxBudgetUsd: 1 }) },
     credentials: [AGENT_CREDENTIAL],
   },
   retrospector: {
     name: "retrospector",
     trigger: "An agent pull request merges",
     prompt: undefined,
-    settings: { default: sonnetMedium },
+    settings: { default: sonnetMedium({ maxTurns: 30, maxBudgetUsd: 2 }) },
     credentials: [AGENT_CREDENTIAL],
   },
 } as const satisfies Record<string, Role>;

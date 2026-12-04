@@ -26,6 +26,8 @@ function provider(options: AgentOptions) {
   const permissions = permissionsFor(options.access);
   return claudeCode(setting.model, {
     effort: setting.effort,
+    maxTurns: setting.limits.maxTurns,
+    maxBudgetUsd: setting.limits.maxBudgetUsd,
     permissionMode: permissions.mode,
     config: { permissions: { allow: [...permissions.allow], deny: [...permissions.deny] } },
   });
