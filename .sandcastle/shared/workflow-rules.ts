@@ -4,7 +4,9 @@
 //
 //   1. An agent job holds one secret: CLAUDE_CODE_OAUTH_TOKEN.
 //   2. An agent job declares its permissions, and none of them is write.
-//   3. Only labels.ts spells a factory label. Workflows and scripts use
+//   3. A job that reads a secret other than GITHUB_TOKEN declares an
+//      environment, so the secret lives in that environment and not the repository.
+//   4. Only labels.ts spells a factory label. Workflows and scripts use
 //      lifecycle.ts to decide edits, so a label can't change in two places.
 
 import { parse } from "yaml";
@@ -79,7 +81,23 @@ export function checkAgentJobs(file: string, source: string): Violation[] {
   return violations;
 }
 
-/** Checks rule 3: returns every factory label that `text` spells out. */
+/** Checks rule 3 against one workflow file's source text. */
+export function checkSecretEnvironments(file: string, source: string): Violation[] {
+  const document: unknown = parse(source);
+  if (!isRecord(document) || !isRecord(document["jobs"])) {
+    return [];
+  }
+  const violations: Violation[] = [];
+  for (const [name, job] of Object.entries(document["jobs"])) {
+    const secrets = secretsIn(JSON.stringify(job)).filter((secret) => secret !== "GITHUB_TOKEN");
+    if (secrets.length > 0 && !(isRecord(job) && typeof job["environment"] === "string")) {
+      violations.push({ file, job: name, message: `job reads ${secrets.join(", ")} without an environment` });
+    }
+  }
+  return violations;
+}
+
+/** Checks rule 4: returns every factory label that `text` spells out. */
 export function labelLiteralsIn(text: string): string[] {
   return Object.values(LABELS).filter((label) => text.includes(label));
 }

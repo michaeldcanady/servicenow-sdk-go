@@ -59,12 +59,18 @@ Two prompts adapt skills from [mattpocock/skills](https://github.com/mattpocock/
 
 ## Set up
 
-The implement flow needs a GitHub App that has Contents and Pull requests
-write access and no Workflows permission. Store its ID in the repository
-variable `FACTORY_APP_ID` and its private key in the secret
-`FACTORY_APP_PRIVATE_KEY`. Store a Claude Code token in the secret
-`CLAUDE_CODE_OAUTH_TOKEN`. The setup wizard in a later pull request automates
-these steps.
+Create two repository environments, and don't add protection rules or branch
+restrictions to them:
+
+- `factory-agent` holds the secret `CLAUDE_CODE_OAUTH_TOKEN`. Only agent jobs
+  use this environment.
+- `factory-publish` holds the secret `FACTORY_APP_PRIVATE_KEY`. Only the jobs
+  that push code use this environment.
+
+Create a GitHub App that has Contents and Pull requests write access and no
+Workflows permission, and store its ID in the repository variable
+`FACTORY_APP_ID`. The setup wizard in a later pull request automates these
+steps.
 
 ## Develop
 

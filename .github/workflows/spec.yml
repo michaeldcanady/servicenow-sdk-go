@@ -111,6 +111,7 @@ jobs:
     needs: fetch
     if: ${{ needs.fetch.outputs.go == 'true' }}
     runs-on: ubuntu-latest
+    environment: factory-agent
     timeout-minutes: 30
     permissions:
       contents: read # checkout only
@@ -129,7 +130,7 @@ jobs:
       - name: Install dependencies
         run: |
           npm ci --prefix .sandcastle --no-audit --no-fund
-          npm install --global @anthropic-ai/claude-code@2.1.337
+          echo "$GITHUB_WORKSPACE/.sandcastle/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Download the issue
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

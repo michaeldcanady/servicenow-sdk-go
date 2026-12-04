@@ -17,6 +17,7 @@
     "yaml": "^2.5.0"
   },
   "dependencies": {
-    "@ai-hero/sandcastle": "^0.18.0"
+    "@ai-hero/sandcastle": "^0.18.0",
+    "@anthropic-ai/claude-code": "2.1.337"
   }
 }

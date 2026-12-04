@@ -4,7 +4,7 @@ import { dirname, join, relative } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { LABELS } from "./labels.ts";
-import { agentJobsIn, checkAgentJobs, labelLiteralsIn } from "./workflow-rules.ts";
+import { agentJobsIn, checkAgentJobs, checkSecretEnvironments, labelLiteralsIn } from "./workflow-rules.ts";
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const sandcastle = join(repositoryRoot, ".sandcastle");
@@ -24,6 +24,16 @@ describe("the real workflows", () => {
   it("keep every agent job to one secret and no write permission", () => {
     const violations = files.flatMap((name) => checkAgentJobs(name, readFileSync(join(directory, name), "utf8")));
     assert.deepEqual(violations, []);
+  });
+
+  it("read every secret through an environment", () => {
+    const violations = files.flatMap((name) => checkSecretEnvironments(name, readFileSync(join(directory, name), "utf8")));
+    assert.deepEqual(violations, []);
+  });
+
+  it("put the agent token and the App key in different environments", () => {
+    const implement = readFileSync(join(directory, "implement.yml"), "utf8");
+    assert.match(implement, /agent:[\s\S]*?environment: factory-agent[\s\S]*?publish:[\s\S]*?environment: factory-publish/);
   });
 
   it("run each role's agent in exactly one job, so the guard has something to check", () => {
@@ -126,5 +136,22 @@ jobs:
   it("ignores jobs that do not hold the agent credential", () => {
     const source = "jobs:\n  push:\n    steps:\n      - run: git push\n        env:\n          TOKEN: ${{ secrets.APP_PRIVATE_KEY }}\n";
     assert.deepEqual(checkAgentJobs("push.yml", source), []);
+  });
+});
+
+describe("checkSecretEnvironments", () => {
+  it("accepts a job with an environment", () => {
+    const source = "jobs:\n  a:\n    environment: e\n    steps:\n      - run: x\n        env:\n          T: ${{ secrets.T }}\n";
+    assert.deepEqual(checkSecretEnvironments("a.yml", source), []);
+  });
+
+  it("rejects a job that reads a secret without one", () => {
+    const source = "jobs:\n  a:\n    steps:\n      - run: x\n        env:\n          T: ${{ secrets.T }}\n";
+    assert.deepEqual(checkSecretEnvironments("a.yml", source).map((violation) => violation.message), ["job reads T without an environment"]);
+  });
+
+  it("ignores the default token", () => {
+    const source = "jobs:\n  a:\n    steps:\n      - run: x\n        env:\n          T: ${{ secrets.GITHUB_TOKEN }}\n";
+    assert.deepEqual(checkSecretEnvironments("a.yml", source), []);
   });
 });
