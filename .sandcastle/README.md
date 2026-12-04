@@ -4,8 +4,9 @@ The factory turns triaged GitHub issues into reviewed pull requests. A human
 decides what to build and merges every pull request. The Go SDK imports
 nothing from this directory.
 
-This directory holds the shared core and the spec and implement flows. The
-review, nightly scan, and reporting workflows arrive in later pull requests.
+This directory holds the shared core and the spec, implement, review, and
+address flows. The nightly scan and reporting workflows arrive in a later pull
+request.
 
 ## Design
 
@@ -32,6 +33,18 @@ review, nightly scan, and reporting workflows arrive in later pull requests.
   separate job pushes the branch and opens the pull request. A failed run
   retries once. One run goes at a time.
 
+- **Review** (`.github/workflows/pr-review.yml`): a pull request from this
+  repository opens or receives a push. The reviewer checks the change on two
+  axes, standards and spec, and judges the door. `apidiff` and path rules can
+  raise the door to one-way, and the reviewer can too, but nothing lowers it.
+  The first review runs at high effort and later reviews at medium.
+- **Address** (`.github/workflows/address-review.yml`): after a review of an
+  agent pull request finds fixable problems in a two-way door, the review
+  dispatches this flow. The addresser fixes the `must` and `should` findings
+  and spec findings in one commit, and a separate job pushes it with the App
+  token. The push starts the next review. Each pull request gets two rounds,
+  and a one-way door never gets one.
+
 Each flow splits into jobs by credential. The agent job holds
 `CLAUDE_CODE_OAUTH_TOKEN` and read-only workflow permissions, and nothing else.
 The publish job holds a GitHub App token and runs no model. The default
@@ -53,8 +66,10 @@ workflow, so the factory dispatches a retry itself.
 | `prompts/` | One prompt per role, with `{{PLACEHOLDER}}` values filled by `shared/prompt.ts`. |
 | `spec/` | The spec flow: fetch, run, validate, apply. |
 | `implement/` | The implement flow: queue, preflight, run, path guard, publish. |
+| `pr-review/` | The review flow: apidiff, door rules, diff mapping, review schema and rendering. |
+| `address-review/` | The address flow: finding selection, round counting, push checks. |
 
-Two prompts adapt skills from [mattpocock/skills](https://github.com/mattpocock/skills)
+Three prompts adapt skills from [mattpocock/skills](https://github.com/mattpocock/skills)
 (MIT License). Each prompt file credits its source.
 
 ## Set up

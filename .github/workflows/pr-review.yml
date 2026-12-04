@@ -1,0 +1,197 @@
+# Reviews a pull request on two axes (standards and spec), labels its door, and
+# starts an address round for an agent pull request that has fixable findings.
+#
+# The review covers pull requests from this repository only. A fork can't read
+# the agent secret, and the agent needs it.
+#
+# Jobs and their credentials:
+#   prepare  reads the pull request, runs apidiff, and writes what the reviewer
+#            reads. It holds the default read-only token and runs no model.
+#   agent    runs the reviewer with CLAUDE_CODE_OAUTH_TOKEN and read-only
+#            permissions. It runs in a trusted checkout of the base branch and
+#            reads the pull request's files from a separate directory.
+#   publish  posts the review and labels, and dispatches an address round. It
+#            runs no model.
+#
+# Label names live in .sandcastle/shared/labels.ts, and label edits live in
+# .sandcastle/shared/lifecycle.ts. This file names neither.
+name: pr-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    name: Prepare the review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # checkout
+      pull-requests: read # read the pull request, its diff, and its reviews
+      issues: read # read the spec issue
+    outputs:
+      go: ${{ steps.prepare.outputs.go }}
+    steps:
+      # The base checkout is trusted. It holds the scripts, the prompts, and the
+      # standards that the reviewer applies.
+      - name: Checkout the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Checkout the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-head
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install Go
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: go
+          cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Collect the pull request facts
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          OUT_DIR: ${{ runner.temp }}/review
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/pr-review/prepare.ts
+
+      # apidiff loads and type-checks the pull request's code. It runs no tests
+      # and holds no secret.
+      - name: Compare the exported API
+        if: ${{ steps.prepare.outputs.go == 'true' }}
+        env:
+          BASE_DIR: ${{ github.workspace }}
+          HEAD_DIR: ${{ github.workspace }}/pr-head
+          OUT_DIR: ${{ runner.temp }}/review
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/pr-review/api-check.ts
+
+      - name: Upload the review input
+        if: ${{ steps.prepare.outputs.go == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-input
+          path: |
+            ${{ runner.temp }}/review/pr.json
+            ${{ runner.temp }}/review/diff.patch
+            ${{ runner.temp }}/review/api.json
+          if-no-files-found: error
+
+  agent:
+    name: Review the pull request
+    needs: prepare
+    if: ${{ needs.prepare.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    environment: factory-agent
+    timeout-minutes: 30
+    permissions:
+      contents: read # checkout only
+    steps:
+      - name: Checkout the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Checkout the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-head
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: |
+          npm ci --prefix .sandcastle --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.sandcastle/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Download the review input
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: review-input
+          path: ${{ runner.temp }}/review
+
+      - name: Run the reviewer
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUT_DIR: ${{ runner.temp }}/review
+          HEAD_DIR: ${{ github.workspace }}/pr-head
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/pr-review/review.ts
+
+      # The review result carries the input too, so an address round can read
+      # both from one artifact.
+      - name: Upload the review result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-result
+          path: |
+            ${{ runner.temp }}/review/pr.json
+            ${{ runner.temp }}/review/review.json
+          if-no-files-found: error
+
+  publish:
+    name: Post the review
+    needs: [prepare, agent]
+    if: ${{ needs.agent.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout
+      pull-requests: write # post the review and edit labels
+      issues: write # labels on a pull request are issue labels
+      actions: write # dispatch an address round
+    steps:
+      - name: Checkout the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Download the review input and result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: review-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/review
+
+      - name: Post the review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT_DIR: ${{ runner.temp }}/review
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/pr-review/publish.ts

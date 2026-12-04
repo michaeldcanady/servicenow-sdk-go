@@ -19,6 +19,17 @@ export interface AgentOptions {
   readonly completionSignals?: readonly string[];
   /** Seconds of silence before the run fails. */
   readonly idleTimeoutSeconds?: number;
+  /**
+   * The directory to run in. Use a trusted checkout, never the code under
+   * review, because Claude Code loads hooks and settings from its working
+   * directory.
+   */
+  readonly cwd?: string;
+  /**
+   * Directories the agent may read and edit besides `cwd`. Claude Code doesn't
+   * discover hooks or settings in these, so untrusted code belongs here.
+   */
+  readonly addDirs?: readonly string[];
 }
 
 function provider(options: AgentOptions) {
@@ -26,6 +37,7 @@ function provider(options: AgentOptions) {
   const permissions = permissionsFor(options.access);
   return claudeCode(setting.model, {
     effort: setting.effort,
+    ...(options.addDirs === undefined || options.addDirs.length === 0 ? {} : { extraArgs: ["--add-dir", ...options.addDirs] }),
     maxTurns: setting.limits.maxTurns,
     maxBudgetUsd: setting.limits.maxBudgetUsd,
     permissionMode: permissions.mode,
@@ -40,6 +52,7 @@ function common(options: AgentOptions) {
     prompt: options.prompt,
     name: options.name,
     maxIterations: 1,
+    ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
     branchStrategy: { type: "head" } as const,
     ...(options.completionSignals === undefined ? {} : { completionSignal: [...options.completionSignals] }),
     ...(options.idleTimeoutSeconds === undefined ? {} : { idleTimeoutSeconds: options.idleTimeoutSeconds }),
@@ -54,4 +67,11 @@ export async function runForText(options: AgentOptions, tag: string): Promise<Ru
 /** Runs the agent and returns its result, including the commits it made. */
 export async function runForCommits(options: AgentOptions): Promise<RunResult> {
   return run(common(options));
+}
+
+type Schema = Parameters<typeof Output.object>[0]["schema"];
+
+/** Runs the agent and returns the JSON inside `<tag>...</tag>`, validated against `schema`. */
+export async function runForObject<S extends Schema>(options: AgentOptions, tag: string, schema: S) {
+  return run({ ...common(options), output: Output.object({ tag, schema, maxRetries: 1 }) });
 }

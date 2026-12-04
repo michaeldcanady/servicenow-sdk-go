@@ -73,7 +73,7 @@ export const ROLES = {
   reviewer: {
     name: "reviewer",
     trigger: "A pull request opens or receives a push",
-    prompt: undefined,
+    prompt: "reviewer",
     // Every review runs on Sonnet. The first review gets more effort.
     settings: { first: sonnetHigh(SMALL), followup: sonnetMedium({ maxTurns: 30, maxBudgetUsd: 2 }) },
     credentials: [AGENT_CREDENTIAL],
@@ -81,7 +81,7 @@ export const ROLES = {
   addresser: {
     name: "addresser",
     trigger: "A review of an agent pull request finishes",
-    prompt: undefined,
+    prompt: "addresser",
     settings: { default: haikuLow({ maxTurns: 30, maxBudgetUsd: 1 }) },
     credentials: [AGENT_CREDENTIAL],
   },

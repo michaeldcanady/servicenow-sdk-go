@@ -32,6 +32,11 @@ describe("ROLES", () => {
     assert.equal(ROLES.implementer.prompt, "implementer");
   });
 
+  it("gives the roles of the review workflows a prompt", () => {
+    assert.equal(ROLES.reviewer.prompt, "reviewer");
+    assert.equal(ROLES.addresser.prompt, "addresser");
+  });
+
   it("runs every review on Sonnet", () => {
     for (const situation of ["first", "followup"]) {
       assert.equal(settingFor("reviewer", situation).model, MODELS.sonnet);

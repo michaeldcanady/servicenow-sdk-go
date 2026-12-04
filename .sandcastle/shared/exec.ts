@@ -10,6 +10,8 @@ export interface ExecOptions {
   readonly allowFailure?: boolean;
   /** Environment variables to add for this program. */
   readonly env?: Readonly<Record<string, string>>;
+  /** The directory to run the program in. */
+  readonly cwd?: string;
 }
 
 export interface ExecResult {
@@ -20,7 +22,7 @@ export interface ExecResult {
 /** Runs `command` with `args`. Throws on a nonzero exit unless `allowFailure` is set. */
 export function exec(command: string, args: readonly string[], options: ExecOptions = {}): Promise<ExecResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, [...args], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...options.env } });
+    const child = spawn(command, [...args], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...options.env }, ...(options.cwd === undefined ? {} : { cwd: options.cwd }) });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString("utf8")));
