@@ -12,7 +12,7 @@
 set -euo pipefail
 
 # ──────────────────────────────────────────────────────────────────────────
-# Wizard library: delightful, consistent UX, identical across every wizard.
+# Wizard library: the prompts and output helpers shared by every wizard.
 # ──────────────────────────────────────────────────────────────────────────
 
 if [[ -t 1 ]] && command -v tput >/dev/null 2>&1 && [[ "$(tput colors 2>/dev/null || echo 0)" -ge 8 ]]; then
@@ -46,7 +46,7 @@ banner() {
   printf '%s  %s stages%s\n\n' "$DIM" "$TOTAL_STAGES" "$RESET"
   printf '%s  You drive the browser; this wizard tells you exactly what to do and\n' "$DIM"
   printf '  captures the values you copy back. Stop any time with Ctrl-C and re-run\n'
-  printf '  later, since it remembers values already saved.%s\n' "$RESET"
+  printf '  later, since every stage is safe to run again.%s\n' "$RESET"
   pause "Ready to start?"
 }
 
@@ -172,7 +172,7 @@ set_secret() {
 set_var() {
   local name="$1" value="$2"
   if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    if gh variable set "$name" --body "$value" >/dev/null 2>&1; then
+    if gh variable set "$name" --body "$value" ${REPO:+--repo "$REPO"} >/dev/null 2>&1; then
       printf '  %s✓ set%s GitHub variable %s\n' "$GREEN" "$RESET" "$name"
       return
     fi
@@ -217,6 +217,18 @@ has_branch_protection() {
   [[ "$(gh api "repos/$REPO/rules/branches/main" --jq 'length' 2>/dev/null || echo 0)" -gt 0 ]]
 }
 
+# requires_owner_review reports whether main requires a pull request review from
+# a code owner, through a classic protection rule or a ruleset.
+requires_owner_review() {
+  [[ "$(gh api "repos/$REPO/branches/main/protection" --jq '.required_pull_request_reviews.require_code_owner_reviews // false' 2>/dev/null || echo false)" == "true" ]] && return 0
+  [[ "$(gh api "repos/$REPO/rules/branches/main" --jq '[.[] | select(.type == "pull_request") | .parameters.require_code_owner_review] | any' 2>/dev/null || echo false)" == "true" ]]
+}
+
+# human_review_paths prints each entry of HUMAN_REVIEW_PATHS from the source of truth.
+human_review_paths() {
+  sed -n '/HUMAN_REVIEW_PATHS = \[/,/\] as const/p' .sandcastle/shared/protected.ts | grep -oE '"[^"]+"' | tr -d '"'
+}
+
 run_wizard() {
 
 TOTAL_STAGES=6
@@ -233,14 +245,25 @@ REPO="${REPO:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 say "Repository: $REPO"
 if has_branch_protection; then
   say "✓ main has branch protection."
+  if requires_owner_review; then
+    say "✓ main requires review from a code owner."
+  else
+    warn "main doesn't require code owner review, so the CODEOWNERS rules have no effect."
+    note "In the protection rule or ruleset, require a pull request and 'Require review from Code Owners'."
+    UNSAFE=1
+  fi
 else
   warn "main has no branch protection or ruleset, so an agent pull request could merge without review."
   UNSAFE=1
 fi
-if grep -q '^/\.sandcastle/' .github/CODEOWNERS 2>/dev/null; then
+MISSING_OWNERS=()
+while IFS= read -r path; do
+  grep -qE "^/${path//./\\.}([[:space:]]|$)" .github/CODEOWNERS 2>/dev/null || MISSING_OWNERS+=("$path")
+done < <(human_review_paths)
+if (( ${#MISSING_OWNERS[@]} == 0 )); then
   say "✓ CODEOWNERS covers the factory's paths."
 else
-  warn "CODEOWNERS has no rule for /.sandcastle/. Merge the pull request that adds it first."
+  warn "CODEOWNERS has no rule for: ${MISSING_OWNERS[*]}. Merge the pull request that adds them first."
   UNSAFE=1
 fi
 if (( UNSAFE )); then
@@ -310,7 +333,12 @@ if (( UNSAFE )); then
   warn "The first stage found a gap in protection or ownership."
   if confirm "Disable the scheduled workflows until you close it?"; then
     for workflow in improve.yml resume.yml spec-drift.yml report.yml; do
-      gh workflow disable "$workflow" --repo "$REPO" >/dev/null 2>&1 && say "✓ disabled $workflow"
+      if gh workflow disable "$workflow" --repo "$REPO" >/dev/null 2>&1; then
+        say "✓ disabled $workflow"
+      else
+        warn "couldn't disable $workflow. It may not exist on this branch yet."
+        SKIPPED+=("workflow $workflow (disable it by hand: gh workflow disable $workflow)")
+      fi
     done
     SKIPPED+=("scheduled workflows are disabled: re-enable with gh workflow enable improve.yml resume.yml spec-drift.yml report.yml")
   fi

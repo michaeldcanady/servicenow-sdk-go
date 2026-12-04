@@ -17,7 +17,7 @@ directory.
 
 ```text
 candidate issue ──▶ spec ──▶ queued ──▶ pull request ──▶ review ──▶ merge
- (nightly scan)     (you add a label at each arrow that says "you")
+ (nightly scan)     (you add a label at the spec and queue steps)
 ```
 
 1. The nightly scan files up to three **candidate** issues. A candidate is a
@@ -110,8 +110,8 @@ subscription. Run the wizard from the repository root:
 mise run agent:setup
 ```
 
-The wizard checks that `main` is protected and that `CODEOWNERS` covers the
-factory's paths. Then it takes you through these steps:
+The wizard checks that `main` is protected, that it requires code owner review,
+and that `CODEOWNERS` has a rule for each human-review path. Then it takes you through these steps:
 
 1. Create the factory labels.
 2. Create the `factory-agent` and `factory-publish` environments.
