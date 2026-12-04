@@ -151,6 +151,7 @@ jobs:
           node-version: "20"
           # No dependency cache: the install takes seconds, and a cache that a
           # pull request can write is a cache-poisoning risk (zizmor).
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci --prefix .sandcastle --no-audit --no-fund
