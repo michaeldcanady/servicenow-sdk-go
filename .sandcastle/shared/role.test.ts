@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { AGENT_CREDENTIAL, MODELS, ROLES, settingFor, type RoleName } from "./role.ts";
+
+const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+describe("ROLES", () => {
+  it("gives every role exactly one credential, the agent token", () => {
+    for (const role of Object.values(ROLES)) {
+      assert.deepEqual(role.credentials, [AGENT_CREDENTIAL], role.name);
+    }
+  });
+
+  it("names each role after its key", () => {
+    for (const [key, role] of Object.entries(ROLES)) {
+      assert.equal(role.name, key);
+    }
+  });
+
+  it("points every skill at a skill that exists in the repository", () => {
+    for (const role of Object.values(ROLES)) {
+      if (role.skill === undefined) continue;
+      assert.ok(existsSync(join(repositoryRoot, ".agents", "skills", role.skill, "SKILL.md")), `${role.name} uses ${role.skill}`);
+    }
+  });
+
+  it("runs every review on Sonnet", () => {
+    for (const situation of ["first", "followup"]) {
+      assert.equal(settingFor("reviewer", situation).model, MODELS.sonnet);
+    }
+  });
+
+  it("gives the first review more effort than a follow-up", () => {
+    assert.equal(settingFor("reviewer", "first").effort, "high");
+    assert.equal(settingFor("reviewer", "followup").effort, "medium");
+  });
+
+  it("matches the agreed model table", () => {
+    const expected: Record<RoleName, [string, string]> = {
+      improver: [MODELS.sonnet, "high"],
+      specifier: [MODELS.sonnet, "high"],
+      implementer: [MODELS.sonnet, "medium"],
+      reviewer: [MODELS.sonnet, "high"],
+      addresser: [MODELS.haiku, "low"],
+      retrospector: [MODELS.sonnet, "medium"],
+    };
+    for (const name of Object.keys(expected) as RoleName[]) {
+      const situation = name === "reviewer" ? "first" : "default";
+      const setting = settingFor(name, situation);
+      assert.deepEqual([setting.model, setting.effort], expected[name], name);
+    }
+  });
+
+  it("never uses Opus", () => {
+    for (const role of Object.values(ROLES)) {
+      for (const setting of Object.values(role.settings)) {
+        assert.doesNotMatch(setting.model, /opus/);
+      }
+    }
+  });
+});
+
+describe("settingFor", () => {
+  it("throws for an unknown situation", () => {
+    assert.throws(() => settingFor("reviewer", "second"), /no situation "second"/);
+  });
+
+  it("uses the default situation when none is given", () => {
+    assert.equal(settingFor("implementer").effort, "medium");
+  });
+});

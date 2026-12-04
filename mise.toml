@@ -155,6 +155,25 @@ run = "./scripts/add-license.sh --check-only"
 description = "Install the git pre-commit hook that adds license headers to staged files"
 run = "git config core.hooksPath .githooks"
 
+# Software factory
+#
+# The agent workflows live in .sandcastle/ and run on Node. The Go SDK
+# imports nothing from that directory.
+
+[tasks."agent:install"]
+description = "Install the locked dependencies of the agent workflows in .sandcastle/"
+run = "npm ci --prefix .sandcastle --no-audit --no-fund"
+
+[tasks."agent:typecheck"]
+description = "Typecheck the agent workflows in .sandcastle/"
+depends = ["agent:install"]
+run = "npm run --prefix .sandcastle typecheck"
+
+[tasks."agent:test"]
+description = "Run the unit tests of the agent workflows in .sandcastle/"
+depends = ["agent:install"]
+run = "npm run --prefix .sandcastle test"
+
 # CI configuration
 
 [tasks."ci:lint"]
@@ -189,6 +208,8 @@ depends = [
   "docs:snippets",
   "docs:lint:changed",
   "license:check",
+  "agent:typecheck",
+  "agent:test",
   "ci:lint",
   "pr:title",
 ]
