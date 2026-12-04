@@ -41,7 +41,6 @@ Ask: a GitHub Action on `issues: opened` for `type: bug` issues checks required 
 - The form applies `type: bug` and `status: new` automatically.
 - The form's markdown intro says "Please fill in what you can", while the fields are required.
 - The issue describes the form as having fields "SDK version, Go version, module, description, expected behavior, reproduction". These match the current form.
-- Closed issue #462 "Feat: Improve bug reporting process" is closed. Evidence of its content was not needed beyond its link to the epic.
 
 ### Well-formed
 
@@ -72,7 +71,6 @@ Ask: a labeling guide in `CONTRIBUTING.md` defining good-first-issue criteria (s
 - `CONTRIBUTING.md` does not contain the text "good first issue" or "good-first-issue". It links to a first-PR page (`website/docs/contributing/first-pr.mdx`).
 - No file under `website/docs/contributing/`, `docs/`, or `.agents/` defines good-first-issue criteria. Searches for "good first" and "good-first" in those paths return no matches.
 - The stale-issue workflow already exempts the label: `reusable-stale-issues.yaml` sets `exempt-labels` to `good first issue,good-first-issue,pinned` by default. Closed issues #472 and #643 added the stale bot.
-- Open specs #831 and #832 mention "good first issue" in a search match. These were not read in detail.
 
 ### Well-formed
 
@@ -140,7 +138,7 @@ Ask: remove `preview.query` from `run.build-tags` in `.golangci.yml`. If no othe
   - `govulncheck`: `reusable-govulncheck.yaml` exists.
   - Pins: not re-verified in this research.
   - `dupl` exclusion: not re-verified in this research.
-- Commit `3c3ac7f83` ("fix: make not tests tag gated") touched `ci.yml` and `internal/error_registry_test.go` in the history of the tag. Commits that touched the string `preview.query` include `89016cf4a` (v2 rework, #600), `458745140`, and `fcf0b37fc`.
+- Commits that touched the string `preview.query` in tracked files include `89016cf4a` (v2 rework, #600), `458745140`, `fcf0b37fc`, and `3c3ac7f83`.
 - `website/docs/user-guide/preview-features.md` describes preview features. It does not mention the `preview.query` tag by name (no match for the string in `website/docs`).
 - A comment by the maintainer on 2026-11-05 records the re-scope as roadmap unit P0-23.
 
