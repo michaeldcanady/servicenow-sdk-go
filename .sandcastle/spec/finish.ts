@@ -6,8 +6,8 @@ import { applyEvent, comment, setBody } from "../shared/issue.ts";
 import { composeBody, originalNoteOf } from "./spec-output.ts";
 
 /** Writes the spec into the issue body, keeps the original note, and moves the issue to Specced. */
-export async function finishSpec(number: number, currentBody: string, spec: string): Promise<void> {
-  await setBody(number, composeBody(spec, originalNoteOf(currentBody)));
+export async function finishSpec(number: number, currentBody: string, spec: string, base?: string): Promise<void> {
+  await setBody(number, composeBody(spec, originalNoteOf(currentBody), base));
   await applyEvent(number, "spec-finished");
   await comment(number, "The specifier wrote a spec into this issue. Review it. To start the implementer, add the implement label.");
 }

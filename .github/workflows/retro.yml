@@ -1,0 +1,157 @@
+# Closes out an agent pull request when it ends, and after a merge asks the
+# retrospector what to change in the agents' environment. The retrospector
+# files at most two candidate issues.
+#
+# Jobs and their credentials:
+#   closeout  moves the issue's labels and collects the facts, with the default
+#             token. It runs no model.
+#   agent     runs the retrospector with CLAUDE_CODE_OAUTH_TOKEN and read-only
+#             permissions. It holds no other secret and can't write.
+#   publish   files the issues with the default token. It runs no model.
+#
+# Every job checks out the base branch and runs its scripts, so the pull
+# request can't change the scripts that handle it. GitHub reads the workflow
+# file itself from the merge ref, which a same-repository branch can change.
+name: retro
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: retro-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  closeout:
+    name: Close out the pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # An agent branch in this repository is the only pull request this applies to.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'agent/issue-') }}
+    permissions:
+      contents: read # checkout
+      issues: write # move the issue's labels
+      pull-requests: read # read reviews and commits
+    outputs:
+      retro: ${{ steps.closeout.outputs.retro }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Close out
+        id: closeout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          OUT_DIR: ${{ runner.temp }}/retro
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/retro/closeout.ts
+
+      - name: Upload the retrospective input
+        if: ${{ steps.closeout.outputs.retro == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: retro-input
+          path: ${{ runner.temp }}/retro/retro-input.json
+          if-no-files-found: error
+
+  agent:
+    name: Run the retrospective
+    needs: closeout
+    if: ${{ needs.closeout.outputs.retro == 'true' }}
+    runs-on: ubuntu-latest
+    environment: factory-agent
+    timeout-minutes: 20
+    permissions:
+      contents: read # checkout only
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Put the agent CLI on the path
+        run: echo "$GITHUB_WORKSPACE/.sandcastle/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Download the retrospective input
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: retro-input
+          path: ${{ runner.temp }}/retro
+
+      - name: Run the retrospector
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUT_DIR: ${{ runner.temp }}/retro
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/retro/retro.ts
+
+      - name: Upload the findings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: retro-result
+          path: ${{ runner.temp }}/retro/retro.json
+          if-no-files-found: error
+
+  publish:
+    name: File the findings
+    needs: [closeout, agent]
+    if: ${{ needs.agent.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout
+      issues: write # create issues
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Download the input and findings
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: retro-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/retro
+
+      - name: File the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT_DIR: ${{ runner.temp }}/retro
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/retro/publish.ts

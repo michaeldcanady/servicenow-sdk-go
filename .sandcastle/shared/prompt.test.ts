@@ -36,7 +36,7 @@ describe("placeholdersIn", () => {
 });
 
 /** The prompts that absorb the body of a skill. */
-const ADAPTED: readonly PromptName[] = ["specifier", "implementer", "reviewer"];
+const ADAPTED: readonly PromptName[] = ["specifier", "implementer", "reviewer", "improver", "retrospector"];
 
 describe("the prompt files", () => {
   for (const name of Object.keys(PROMPT_ARGS) as PromptName[]) {

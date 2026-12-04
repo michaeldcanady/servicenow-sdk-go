@@ -80,11 +80,11 @@ function rows(
  */
 export const TABLE: readonly Row[] = [
   // A human asks for a spec, or queues an issue for the implementer.
-  ...rows(["Untracked", "Specced", "Blocked"], "human-requests-spec", "NeedsSpec", [L.spec], [L.blocked, L.recovered]),
-  ...rows(["Untracked", "Specced", "Blocked"], "human-queues", "Queued", [L.implement], [L.blocked, L.recovered, L.spec]),
+  ...rows(["Untracked", "Specced", "Blocked"], "human-requests-spec", "NeedsSpec", [L.spec], [L.blocked, L.recovered, L.drifted]),
+  ...rows(["Untracked", "Specced", "Blocked"], "human-queues", "Queued", [L.implement], [L.blocked, L.recovered, L.spec, L.drifted]),
 
   // The specifier finishes or fails. One retry, then a human decides.
-  ...rows(["NeedsSpec", "Respeccing"], "spec-finished", "Specced", [L.candidate], [L.spec, L.recovered, L.waiting]),
+  ...rows(["NeedsSpec", "Respeccing"], "spec-finished", "Specced", [L.candidate], [L.spec, L.recovered, L.waiting, L.drifted]),
   ...rows("NeedsSpec", "spec-failed", "Respeccing", [L.recovered], []),
   ...rows("Respeccing", "spec-failed", "Blocked", [L.blocked], [L.spec, L.recovered]),
 
@@ -101,7 +101,7 @@ export const TABLE: readonly Row[] = [
     "stopped",
     "Blocked",
     [L.blocked],
-    [L.spec, L.implement, L.inProgress, L.recovered],
+    [L.spec, L.implement, L.inProgress, L.recovered, L.waiting],
   ),
 
   // The pull request ends.
@@ -190,10 +190,10 @@ export function startsFlow(flow: Flow, eventName: string, eventLabel: string | u
   return eventName === "workflow_dispatch";
 }
 
-/** Reports whether the queue may pick an issue: it must be Queued or Recovering, and not waiting. */
+/** Reports whether the queue may pick an issue: Queued or Recovering, and neither waiting nor drifted. */
 export function isPickable(labels: readonly string[]): boolean {
   const stage = stageOf(labels);
-  return (stage === "Queued" || stage === "Recovering") && !labels.includes(L.waiting);
+  return (stage === "Queued" || stage === "Recovering") && !labels.includes(L.waiting) && !labels.includes(L.drifted);
 }
 
 // ---------------------------------------------------------------------------
@@ -254,4 +254,9 @@ export function addressDecision(door: Door, addressRounds: number): "address" | 
     return "needs-human";
   }
   return "address";
+}
+
+/** Returns the edit that marks a spec as drifted, or an empty edit when it already is. */
+export function driftEdit(labels: readonly string[]): Edit {
+  return { add: labels.includes(L.drifted) ? [] : [L.drifted], remove: [] };
 }

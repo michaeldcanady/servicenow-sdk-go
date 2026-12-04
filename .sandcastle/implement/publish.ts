@@ -9,6 +9,7 @@ import { gh, git } from "../shared/gh.ts";
 import { applyEvent, comment, parseIssue } from "../shared/issue.ts";
 import { branchFor } from "./branch.ts";
 import { guardChanges } from "./guard.ts";
+import { MAX_RESUMES } from "../resume/due.ts";
 import { STOP_SIGNALS, eventFor, judge, type Outcome } from "./outcome.ts";
 import { prBody, prTitle } from "./pr-body.ts";
 import type { RunResult } from "./implement.ts";
@@ -36,6 +37,8 @@ function describe(outcome: Outcome): string {
       return `The implementer stopped (${outcome.signal}: ${STOP_SIGNALS[outcome.signal]}). ${outcome.reason}`;
     case "failed":
       return `The implementer failed. ${outcome.reason}`;
+    case "limit":
+      return `The implementer hit a usage limit, so the factory queues it again after the limit resets, up to ${MAX_RESUMES} times. ${outcome.reason}`;
   }
 }
 

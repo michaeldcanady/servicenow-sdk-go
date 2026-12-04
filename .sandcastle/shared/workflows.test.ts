@@ -38,9 +38,9 @@ describe("the real workflows", () => {
 
   it("run each role's agent in exactly one job, so the guard has something to check", () => {
     const found = Object.fromEntries(
-      ["spec.yml", "implement.yml", "pr-review.yml", "address-review.yml"].map((name) => [name, agentJobsIn(readFileSync(join(directory, name), "utf8"))]),
+      ["spec.yml", "implement.yml", "pr-review.yml", "address-review.yml", "improve.yml", "retro.yml"].map((name) => [name, agentJobsIn(readFileSync(join(directory, name), "utf8"))]),
     );
-    assert.deepEqual(found, { "spec.yml": ["agent"], "implement.yml": ["agent"], "pr-review.yml": ["agent"], "address-review.yml": ["agent"] });
+    assert.deepEqual(found, { "spec.yml": ["agent"], "implement.yml": ["agent"], "pr-review.yml": ["agent"], "address-review.yml": ["agent"], "improve.yml": ["agent"], "retro.yml": ["agent"] });
   });
 
   it("keep the App token out of every job that runs an agent", () => {
@@ -52,7 +52,15 @@ describe("the real workflows", () => {
   });
 
   it("let only the address and implement flows push code", () => {
-    assert.ok(!readFileSync(join(directory, "pr-review.yml"), "utf8").includes("create-github-app-token"));
+    for (const name of ["pr-review.yml", "improve.yml", "retro.yml", "spec-drift.yml", "resume.yml", "report.yml"]) {
+      assert.ok(!readFileSync(join(directory, name), "utf8").includes("create-github-app-token"), name);
+    }
+  });
+
+  it("keep the model out of the workflows that only move labels and post text", () => {
+    for (const name of ["spec-drift.yml", "resume.yml", "report.yml"]) {
+      assert.deepEqual(agentJobsIn(readFileSync(join(directory, name), "utf8")), [], name);
+    }
   });
 });
 

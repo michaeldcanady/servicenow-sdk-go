@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { actionableFindings } from "../address-review/actionable.ts";
 import { isMain, requireEnv } from "../shared/env.ts";
+import { ensureLabels } from "../shared/ensure-labels.ts";
 import { gh } from "../shared/gh.ts";
 import { LABELS } from "../shared/labels.ts";
 import { addressDecision, editArgs, needsHumanEdit, reviewEdit } from "../shared/lifecycle.ts";
@@ -53,6 +54,7 @@ async function main(): Promise<void> {
   const edit = reviewEdit(info.labels, door.door, humanReview || door.door === "one-way");
   const args = editArgs(edit);
   if (args.length > 0) {
+    await ensureLabels(edit.add);
     await gh(["pr", "edit", String(info.number), ...args]);
   }
   if (!info.agent) {
@@ -64,8 +66,10 @@ async function main(): Promise<void> {
     return;
   }
   if (addressDecision(door.door, info.addressRounds) === "needs-human") {
-    const handoff = editArgs(needsHumanEdit([...info.labels, ...edit.add]));
+    const handoffEdit = needsHumanEdit([...info.labels, ...edit.add]);
+    const handoff = editArgs(handoffEdit);
     if (handoff.length > 0) {
+      await ensureLabels(handoffEdit.add);
       await gh(["pr", "edit", String(info.number), ...handoff]);
     }
     return;

@@ -34,6 +34,11 @@ export const LABELS = {
 
 export type FactoryLabel = (typeof LABELS)[keyof typeof LABELS];
 
+/** Returns the repository's type label, for example "type: bug". The factory reads and applies these but doesn't define them. */
+export function typeLabel(type: string): string {
+  return `type: ${type}`;
+}
+
 /** The labels the repository already defines and the factory only reads. */
 export const PRIORITY_LABELS = [
   "priority: urgent",

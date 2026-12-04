@@ -52,7 +52,7 @@ export const ROLES = {
   improver: {
     name: "improver",
     trigger: "The nightly schedule, or a manual dispatch",
-    prompt: undefined,
+    prompt: "improver",
     settings: { default: sonnetHigh({ maxTurns: 60, maxBudgetUsd: 5 }) },
     credentials: [AGENT_CREDENTIAL],
   },
@@ -88,7 +88,7 @@ export const ROLES = {
   retrospector: {
     name: "retrospector",
     trigger: "An agent pull request merges",
-    prompt: undefined,
+    prompt: "retrospector",
     settings: { default: sonnetMedium({ maxTurns: 30, maxBudgetUsd: 2 }) },
     credentials: [AGENT_CREDENTIAL],
   },

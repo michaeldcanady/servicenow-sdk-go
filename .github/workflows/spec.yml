@@ -190,6 +190,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OUT_DIR: ${{ runner.temp }}/spec
           WORKFLOW_FILE: spec.yml
+          SPEC_BASE: ${{ github.sha }}
         run: .sandcastle/node_modules/.bin/tsx .sandcastle/spec/apply.ts
 
   blocked:

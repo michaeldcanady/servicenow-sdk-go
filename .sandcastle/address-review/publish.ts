@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMain, requireEnv } from "../shared/env.ts";
+import { ensureLabels } from "../shared/ensure-labels.ts";
 import { gh, git } from "../shared/gh.ts";
 import { LABELS } from "../shared/labels.ts";
 import { editArgs, needsHumanEdit } from "../shared/lifecycle.ts";
@@ -35,8 +36,10 @@ async function main(): Promise<void> {
   const verdict = judgeAddress({ stdout, messages, paths, trailer: input.trailer });
   if (!verdict.push) {
     const labels = (await gh(["pr", "view", String(input.number), "--json", "labels", "--jq", "[.labels[].name]"])).stdout;
-    const edit = editArgs(needsHumanEdit(JSON.parse(labels) as string[]));
+    const handoff = needsHumanEdit(JSON.parse(labels) as string[]);
+    const edit = editArgs(handoff);
     if (edit.length > 0) {
+      await ensureLabels(handoff.add);
       await gh(["pr", "edit", String(input.number), ...edit]);
     }
     await gh(["pr", "comment", String(input.number), "--body-file", "-"], {
@@ -46,6 +49,7 @@ async function main(): Promise<void> {
   }
   await git(["push", "origin", `address-result:refs/heads/${input.branch}`], { env: authEnv(appToken) });
   if (verdict.humanReview) {
+    await ensureLabels([LABELS.humanReview]);
     await gh(["pr", "edit", String(input.number), "--add-label", LABELS.humanReview]);
   }
   await gh(["pr", "comment", String(input.number), "--body-file", "-"], { input: `The addresser pushed a fix for round ${input.trailer.split(": ")[1] ?? ""}. The next review starts on its own.\n\nRun: ${runUrl}` });
