@@ -257,17 +257,21 @@ describe("editArgs", () => {
 });
 
 describe("startsFlow", () => {
-  it("starts the spec flow only from the spec label", () => {
+  it("starts a flow from its own label only", () => {
     assert.equal(startsFlow("spec", "issues", L.spec), true);
     assert.equal(startsFlow("spec", "issues", L.implement), false);
-    assert.equal(startsFlow("spec", "workflow_dispatch", undefined), false);
-  });
-
-  it("starts the implement flow from its label or a manual dispatch", () => {
     assert.equal(startsFlow("implement", "issues", L.implement), true);
     assert.equal(startsFlow("implement", "issues", L.spec), false);
+  });
+
+  it("starts either flow from a manual dispatch, which the factory uses to retry", () => {
+    assert.equal(startsFlow("spec", "workflow_dispatch", undefined), true);
     assert.equal(startsFlow("implement", "workflow_dispatch", undefined), true);
+  });
+
+  it("ignores every other event", () => {
     assert.equal(startsFlow("implement", "push", undefined), false);
+    assert.equal(startsFlow("spec", "pull_request", undefined), false);
   });
 });
 

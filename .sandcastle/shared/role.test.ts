@@ -20,11 +20,16 @@ describe("ROLES", () => {
     }
   });
 
-  it("points every skill at a skill that exists in the repository", () => {
+  it("points every prompt at a file that exists", () => {
     for (const role of Object.values(ROLES)) {
-      if (role.skill === undefined) continue;
-      assert.ok(existsSync(join(repositoryRoot, ".agents", "skills", role.skill, "SKILL.md")), `${role.name} uses ${role.skill}`);
+      if (role.prompt === undefined) continue;
+      assert.ok(existsSync(join(repositoryRoot, ".sandcastle", "prompts", `${role.prompt}.md`)), `${role.name} uses ${role.prompt}`);
     }
+  });
+
+  it("gives the roles of the spec and implement workflows a prompt", () => {
+    assert.equal(ROLES.specifier.prompt, "specifier");
+    assert.equal(ROLES.implementer.prompt, "implementer");
   });
 
   it("runs every review on Sonnet", () => {
@@ -52,6 +57,20 @@ describe("ROLES", () => {
       const setting = settingFor(name, situation);
       assert.deepEqual([setting.model, setting.effort], expected[name], name);
     }
+  });
+
+  it("caps every role's turns and spend with a positive limit", () => {
+    for (const role of Object.values(ROLES)) {
+      for (const [situation, setting] of Object.entries(role.settings)) {
+        assert.ok(setting.limits.maxTurns > 0, `${role.name}/${situation} maxTurns`);
+        assert.ok(setting.limits.maxBudgetUsd > 0, `${role.name}/${situation} maxBudgetUsd`);
+      }
+    }
+  });
+
+  it("gives the implementer the largest budget, because it writes and tests code", () => {
+    const budgets = Object.values(ROLES).flatMap((role) => Object.values(role.settings).map((setting) => setting.limits.maxBudgetUsd));
+    assert.equal(settingFor("implementer").limits.maxBudgetUsd, Math.max(...budgets));
   });
 
   it("never uses Opus", () => {

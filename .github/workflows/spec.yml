@@ -1,0 +1,225 @@
+# Turns a short issue into a spec. A human adds the spec label, or the factory
+# dispatches this workflow to retry once.
+#
+# Jobs and their credentials:
+#   gate, fetch  read the issue with the default token.
+#   agent        runs the specifier with CLAUDE_CODE_OAUTH_TOKEN and read-only
+#                permissions. It holds no other secret and cannot write.
+#   apply        writes the spec to the issue and moves the label stage with
+#                the default token. A label edit with that token starts no other
+#                workflow, which is what this flow needs.
+#   blocked      reports a run that stopped before the specifier finished.
+#
+# Label names live in .sandcastle/shared/labels.ts, and label edits live in
+# .sandcastle/shared/lifecycle.ts. This file names neither.
+name: spec
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The number of the issue to spec.
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: spec-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+env:
+  ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
+
+jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout only
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Decide whether this event starts the flow
+        id: gate
+        env:
+          FLOW: spec
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_LABEL: ${{ github.event.label.name }}
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/shared/gate.ts
+
+  fetch:
+    name: Fetch issue
+    needs: gate
+    if: ${{ needs.gate.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout
+      issues: read # read the issue
+    outputs:
+      go: ${{ steps.fetch.outputs.go }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Fetch the issue
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT_DIR: ${{ runner.temp }}/spec
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/spec/fetch.ts
+
+      - name: Upload the issue
+        if: ${{ steps.fetch.outputs.go == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spec-issue
+          path: ${{ runner.temp }}/spec/issue.json
+          if-no-files-found: error
+
+  agent:
+    name: Write the spec
+    needs: fetch
+    if: ${{ needs.fetch.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    environment: factory-agent
+    timeout-minutes: 30
+    permissions:
+      contents: read # checkout only
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: |
+          npm ci --prefix .sandcastle --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.sandcastle/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Download the issue
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: spec-issue
+          path: ${{ runner.temp }}/spec
+
+      - name: Run the specifier
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUT_DIR: ${{ runner.temp }}/spec
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/spec/spec.ts
+
+      - name: Upload the result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spec-result
+          path: |
+            ${{ runner.temp }}/spec/result.json
+            ${{ runner.temp }}/spec/spec.md
+          if-no-files-found: ignore
+
+  apply:
+    name: Apply the spec
+    needs: [fetch, agent]
+    if: ${{ always() && needs.fetch.outputs.go == 'true' && needs.agent.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout
+      issues: write # write the spec and edit labels
+      actions: write # dispatch the one retry
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Download the issue and the result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: spec-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/spec
+
+      - name: Apply the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT_DIR: ${{ runner.temp }}/spec
+          WORKFLOW_FILE: spec.yml
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/spec/apply.ts
+
+  blocked:
+    name: Report a stopped run
+    needs: [fetch, agent]
+    if: ${{ always() && needs.fetch.outputs.go == 'true' && (needs.agent.result == 'failure' || needs.agent.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout
+      issues: write # edit labels and comment
+      actions: write # dispatch the one retry
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --prefix .sandcastle --no-audit --no-fund
+
+      - name: Report the failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WORKFLOW_FILE: spec.yml
+        run: .sandcastle/node_modules/.bin/tsx .sandcastle/spec/blocked.ts

@@ -4,8 +4,8 @@ The factory turns triaged GitHub issues into reviewed pull requests. A human
 decides what to build and merges every pull request. The Go SDK imports
 nothing from this directory.
 
-This directory holds the shared core. The workflows that use it arrive in
-later pull requests.
+This directory holds the shared core and the spec and implement flows. The
+review, nightly scan, and reporting workflows arrive in later pull requests.
 
 ## Design
 
@@ -22,15 +22,55 @@ later pull requests.
   `door: two-way`. A one-way door is hard to reverse after release, and it
   never gets automatic fixes.
 
+## Flows
+
+- **Spec** (`.github/workflows/spec.yml`): a human adds the spec label to a
+  short issue. The specifier reads the repository, writes a spec, and a script
+  puts it in the issue body above the original note. A failed run retries once.
+- **Implement** (`.github/workflows/implement.yml`): a human adds the implement
+  label to a spec. The implementer builds it on `agent/issue-<n>`, and a
+  separate job pushes the branch and opens the pull request. A failed run
+  retries once. One run goes at a time.
+
+Each flow splits into jobs by credential. The agent job holds
+`CLAUDE_CODE_OAUTH_TOKEN` and read-only workflow permissions, and nothing else.
+The publish job holds a GitHub App token and runs no model. The default
+workflow token edits labels, and a label edit with that token starts no other
+workflow, so the factory dispatches a retry itself.
+
 ## Files
 
-| File | Purpose |
+| Path | Purpose |
 | --- | --- |
 | `shared/labels.ts` | Every label name, color, and description. |
 | `shared/lifecycle.ts` | Issue and pull request stages, and the table of label edits. |
-| `shared/role.ts` | Each role's trigger, skill, model, effort, and credential. |
+| `shared/role.ts` | Each role's prompt, model, effort, and credential. |
 | `shared/protected.ts` | Which paths an agent can't change and which need human review. |
+| `shared/permissions.ts` | The tool rules for a read-only run and an edit run. |
 | `shared/workflow-rules.ts` | The rules that `workflows.test.ts` enforces on workflow files. |
+| `shared/agent.ts` | Runs one role's agent through Sandcastle. |
+| `shared/issue.ts`, `shared/gh.ts` | Issue reads and edits through the GitHub CLI. |
+| `prompts/` | One prompt per role, with `{{PLACEHOLDER}}` values filled by `shared/prompt.ts`. |
+| `spec/` | The spec flow: fetch, run, validate, apply. |
+| `implement/` | The implement flow: queue, preflight, run, path guard, publish. |
+
+Two prompts adapt skills from [mattpocock/skills](https://github.com/mattpocock/skills)
+(MIT License). Each prompt file credits its source.
+
+## Set up
+
+Create two repository environments, and don't add protection rules or branch
+restrictions to them:
+
+- `factory-agent` holds the secret `CLAUDE_CODE_OAUTH_TOKEN`. Only agent jobs
+  use this environment.
+- `factory-publish` holds the secret `FACTORY_APP_PRIVATE_KEY`. Only the jobs
+  that push code use this environment.
+
+Create a GitHub App that has Contents and Pull requests write access and no
+Workflows permission, and store its ID in the repository variable
+`FACTORY_APP_ID`. The setup wizard in a later pull request automates these
+steps.
 
 ## Develop
 
