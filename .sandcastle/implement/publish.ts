@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMain, requireEnv } from "../shared/env.ts";
 import { gh, git } from "../shared/gh.ts";
-import { applyEvent, comment, parseIssue } from "../shared/issue.ts";
+import { applyEvent, comment, parseStoredIssue } from "../shared/issue.ts";
 import { branchFor } from "./branch.ts";
 import { guardChanges } from "./guard.ts";
 import { MAX_RESUMES } from "../resume/due.ts";
@@ -46,7 +46,7 @@ async function main(): Promise<void> {
   const outDir = requireEnv("OUT_DIR");
   const appToken = requireEnv("APP_TOKEN");
   const runUrl = requireEnv("RUN_URL");
-  const issue = parseIssue(JSON.parse(readFileSync(join(outDir, "issue.json"), "utf8")));
+  const issue = parseStoredIssue(JSON.parse(readFileSync(join(outDir, "issue.json"), "utf8")));
   const result = JSON.parse(readFileSync(join(outDir, "result.json"), "utf8")) as RunResult;
   const branch = branchFor(issue.number);
 

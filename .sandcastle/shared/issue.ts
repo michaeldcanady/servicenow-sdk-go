@@ -44,6 +44,32 @@ export function parseIssue(value: unknown): Issue {
   return { number, title, body: typeof body === "string" ? body : "", labels: names, createdAt, comments };
 }
 
+function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((entry) => typeof entry === "string");
+}
+
+/**
+ * Validates an issue that a workflow step saved to issue.json. The file holds
+ * the parsed `Issue` shape (plain string labels and comments), not the raw
+ * `gh` shape, so `parseIssue` can't read it.
+ */
+export function parseStoredIssue(value: unknown): Issue {
+  if (!isRecord(value)) {
+    throw new Error("a stored issue must be an object");
+  }
+  const { number, title, body, labels, createdAt, comments } = value;
+  if (typeof number !== "number" || typeof title !== "string" || typeof body !== "string" || typeof createdAt !== "string") {
+    throw new Error("a stored issue needs a numeric number and string title, body, and createdAt");
+  }
+  if (!isStringList(labels)) {
+    throw new Error("a stored issue needs a labels list of strings");
+  }
+  if (!isStringList(comments)) {
+    throw new Error("a stored issue needs a comments list of strings");
+  }
+  return { number, title, body, labels, createdAt, comments };
+}
+
 const FIELDS = "number,title,body,labels,createdAt,comments";
 
 export async function viewIssue(number: number): Promise<Issue> {

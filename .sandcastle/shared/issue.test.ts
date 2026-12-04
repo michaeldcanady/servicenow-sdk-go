@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatIssue, parseIssue } from "./issue.ts";
+import { formatIssue, parseIssue, parseStoredIssue } from "./issue.ts";
 
 const raw = {
   number: 12,
@@ -56,4 +56,29 @@ describe("formatIssue", () => {
     assert.ok(text.includes("c4" + "x".repeat(1998)));
     assert.ok(!text.includes("x".repeat(2000)));
   });
+});
+
+describe("parseStoredIssue", () => {
+  it("reads back what JSON.stringify wrote for a parsed issue", () => {
+    const issue = parseIssue(raw);
+    assert.deepEqual(parseStoredIssue(JSON.parse(JSON.stringify(issue))), issue);
+  });
+
+  const stored = parseIssue(raw);
+  const rejections: readonly [string, unknown, RegExp][] = [
+    ["a non-object", null, /must be an object/],
+    ["the raw gh shape", raw, /labels list of strings/],
+    ["a non-numeric number", { ...stored, number: "12" }, /numeric number/],
+    ["a non-string title", { ...stored, title: 1 }, /string title/],
+    ["a non-string body", { ...stored, body: null }, /string title, body/],
+    ["a non-string createdAt", { ...stored, createdAt: 5 }, /createdAt/],
+    ["object labels", { ...stored, labels: [{ name: "x" }] }, /labels list of strings/],
+    ["object comments", { ...stored, comments: [{ body: "x" }] }, /comments list of strings/],
+    ["missing comments", { ...stored, comments: undefined }, /comments list of strings/],
+  ];
+  for (const [name, input, message] of rejections) {
+    it(`rejects ${name}`, () => {
+      assert.throws(() => parseStoredIssue(input), message);
+    });
+  }
 });
