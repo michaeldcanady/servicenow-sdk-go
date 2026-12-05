@@ -103,12 +103,11 @@ template's path parameters accumulate as you chain deeper (see `now_request_buil
   `GetSysID()`) used elsewhere (e.g. `tableapi`). Many real result payloads (e.g.
   `StatsResultModel`, `ConfigurationResult`, `ActivitySubscriptionModel`) aren't table records
   and have no `sys_id`, so tightening this to `model.ServiceNowItem` is not viable.
-- `core.DefaultErrorMapping()` + `internal.GetErrorRegistryInstance()` — every request builder's
+- `core.DefaultErrorMapping()` — every request builder's
   `Send`/`SendPrimitive` call passes `core.DefaultErrorMapping()`, which maps HTTP status codes
   (`"400"`, `"401"`, `"404"`, `"5XX"`, `"XXX"`, ...) to `core.ServiceNowError` discriminator
   factories. New API-error handling should go through this, never a bespoke error struct.
-  `internal.GetErrorRegistryInstance()` is a singleton `Dictionary` used to register/look up per-module
-  error mappings.
+  It is the only error-mapping path; there is no per-module registry.
 - `core.PageIterator` / `core/paging.go` — cursor-based pagination via the response's `Link` headers
   (`core.ParseHeaders`). Only paginated endpoints (e.g. `tableapi`) use this.
 

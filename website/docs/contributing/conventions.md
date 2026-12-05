@@ -73,8 +73,7 @@ Rules:
   exactly the v1 bug the standardization fixed.
 - Message phrasing: `"[parameter] cannot be nil"` for nil checks,
   `"[parameter] is required"` for missing inputs; no contractions.
-- HTTP error mapping always goes through `core.DefaultErrorMapping()`—never a bespoke error struct. Per-module mappings register via
-  `internal.GetErrorRegistryInstance()`.
+- HTTP error mapping always goes through `core.DefaultErrorMapping()`—never a bespoke error struct. It is the only error-mapping path.
 
 ## Model rules
 
