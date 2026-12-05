@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"sync"
 
+	"github.com/michaeldcanady/servicenow-sdk-go/v2/internal/conversion"
 	"github.com/microsoft/kiota-abstractions-go/authentication"
 )
 
@@ -138,7 +139,7 @@ func (p *BaseAccessTokenProvider) GetAuthorizationToken(ctx context.Context, uri
 	}
 
 	if p.token != nil && p.token.RefreshToken != "" && p.refreshToken != nil {
-		if newToken, err := p.refreshToken(ctx, p.token.RefreshToken); err == nil {
+		if newToken, err := p.refreshToken(ctx, p.token.RefreshToken); err == nil && !conversion.IsNil(newToken) {
 			p.token = newToken
 			p.saveToken(ctx)
 			return p.token.AccessToken, nil
@@ -152,6 +153,10 @@ func (p *BaseAccessTokenProvider) GetAuthorizationToken(ctx context.Context, uri
 	newToken, err := p.retrieveInitialToken(ctx, uri, additionalAuthenticationContext)
 	if err != nil {
 		return "", fmt.Errorf("initial token acquisition failed: %w", err)
+	}
+
+	if conversion.IsNil(newToken) {
+		return "", fmt.Errorf("initial token acquisition failed: %w: the retrieval function returned no token", ErrTokenAcquisition)
 	}
 
 	p.token = newToken
