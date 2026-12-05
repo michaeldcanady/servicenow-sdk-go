@@ -190,6 +190,7 @@ func TestBaseAccessTokenProvider_GetAuthorizationToken(t *testing.T) {
 		setup        func(p *BaseAccessTokenProvider)
 		wantToken    string
 		wantErr      string
+		wantErrIs    error
 	}{
 		{
 			name:         "url host not allowed returns empty token",
@@ -257,6 +258,46 @@ func TestBaseAccessTokenProvider_GetAuthorizationToken(t *testing.T) {
 			},
 			wantToken: "brand-new",
 		},
+		{
+			name: "initial retrieval returning nil token and nil error wraps ErrTokenAcquisition",
+			uri:  nil,
+			setup: func(p *BaseAccessTokenProvider) {
+				p.retrieveInitialToken = func(_ context.Context, _ *url.URL, _ map[string]interface{}) (*AccessToken, error) {
+					return nil, nil
+				}
+			},
+			wantErr:   "initial token acquisition failed: ",
+			wantErrIs: ErrTokenAcquisition,
+		},
+		{
+			name: "refresh returning nil token and nil error falls back to initial retrieval",
+			uri:  nil,
+			setup: func(p *BaseAccessTokenProvider) {
+				p.token = &AccessToken{AccessToken: "old", RefreshToken: "refresh", ExpiresAt: time.Now().Add(-time.Minute)}
+				p.refreshToken = func(_ context.Context, _ string) (*AccessToken, error) {
+					return nil, nil
+				}
+				p.retrieveInitialToken = func(_ context.Context, _ *url.URL, _ map[string]interface{}) (*AccessToken, error) {
+					return &AccessToken{AccessToken: "fresh", ExpiresAt: time.Now().Add(time.Hour)}, nil
+				}
+			},
+			wantToken: "fresh",
+		},
+		{
+			name: "refresh and initial retrieval both returning nil token and nil error wrap ErrTokenAcquisition",
+			uri:  nil,
+			setup: func(p *BaseAccessTokenProvider) {
+				p.token = &AccessToken{AccessToken: "old", RefreshToken: "refresh", ExpiresAt: time.Now().Add(-time.Minute)}
+				p.refreshToken = func(_ context.Context, _ string) (*AccessToken, error) {
+					return nil, nil
+				}
+				p.retrieveInitialToken = func(_ context.Context, _ *url.URL, _ map[string]interface{}) (*AccessToken, error) {
+					return nil, nil
+				}
+			},
+			wantErr:   "initial token acquisition failed: ",
+			wantErrIs: ErrTokenAcquisition,
+		},
 	}
 
 	for _, tt := range tests {
@@ -268,7 +309,14 @@ func TestBaseAccessTokenProvider_GetAuthorizationToken(t *testing.T) {
 
 			if tt.wantErr != "" {
 				require.Error(t, err)
-				assert.Equal(t, tt.wantErr, err.Error())
+				if tt.wantErrIs != nil {
+					assert.ErrorIs(t, err, tt.wantErrIs)
+					assert.Contains(t, err.Error(), tt.wantErr)
+					assert.Contains(t, err.Error(), "returned no token")
+				} else {
+					assert.Equal(t, tt.wantErr, err.Error())
+				}
+				assert.Empty(t, token)
 				return
 			}
 			require.NoError(t, err)
@@ -352,6 +400,28 @@ func TestBaseAccessTokenProvider_Persistence(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "refreshed", token)
 		assert.Equal(t, "refreshed", store.tokens["client-id"].AccessToken)
+	})
+
+	t.Run("nil token and nil error saves nothing and keeps the cached token", func(t *testing.T) {
+		store := newMemoryTokenStore()
+
+		p := newBaseAccessTokenProvider(nil)
+		p.setClientID("client-id")
+		p.SetTokenStore(store)
+		expired := &AccessToken{AccessToken: "old", RefreshToken: "refresh", ExpiresAt: time.Now().Add(-time.Minute)}
+		p.token = expired
+		p.refreshToken = func(_ context.Context, _ string) (*AccessToken, error) {
+			return nil, nil
+		}
+		p.retrieveInitialToken = func(_ context.Context, _ *url.URL, _ map[string]interface{}) (*AccessToken, error) {
+			return nil, nil
+		}
+
+		token, err := p.GetAuthorizationToken(context.Background(), nil, nil)
+		require.ErrorIs(t, err, ErrTokenAcquisition)
+		assert.Empty(t, token)
+		assert.NotContains(t, store.tokens, "client-id")
+		assert.Same(t, expired, p.token)
 	})
 
 	t.Run("initial retrieval is persisted", func(t *testing.T) {
