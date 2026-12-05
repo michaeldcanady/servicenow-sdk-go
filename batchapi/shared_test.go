@@ -38,6 +38,9 @@ func TestThrowErrors(t *testing.T) {
 		name        string
 		setup       func(m *MockServicedRequest)
 		expectedErr bool
+
+		// wantServiceNowError asserts that the error is a *core.ServiceNowError.
+		wantServiceNowError bool
 	}{
 		{
 			name: "No Error",
@@ -74,7 +77,8 @@ func TestThrowErrors(t *testing.T) {
 				m.On("GetErrorMessage").Return((*string)(nil), nil)
 				m.On("GetHeaders").Return([]RestRequestHeader{}, nil)
 			},
-			expectedErr: true,
+			expectedErr:         true,
+			wantServiceNowError: true,
 		},
 		{
 			name: "Mapped Error",
@@ -83,7 +87,8 @@ func TestThrowErrors(t *testing.T) {
 				m.On("GetErrorMessage").Return(internal.ToPointer(`{"error":"bad"}`), nil)
 				m.On("GetHeaders").Return([]RestRequestHeader{}, nil)
 			},
-			expectedErr: true,
+			expectedErr:         true,
+			wantServiceNowError: true,
 		},
 	}
 
@@ -95,7 +100,7 @@ func TestThrowErrors(t *testing.T) {
 			err := throwErrors(m)
 			if test.expectedErr {
 				require.Error(t, err)
-				if test.name == "Mapped Error" || test.name == "Empty body" {
+				if test.wantServiceNowError {
 					var target *core.ServiceNowError
 					require.ErrorAs(t, err, &target)
 				}
@@ -249,6 +254,9 @@ func TestThrowErrors_TypedErrors(t *testing.T) {
 	contentType := uniqueContentType("throw-errors-typed")
 	// The real JSON factory accepts only application/json, so a unique content type needs a delegate.
 	serialization.DefaultParseNodeFactoryInstance.ContentTypeAssociatedFactories[contentType] = jsonDelegateFactory{}
+	t.Cleanup(func() {
+		delete(serialization.DefaultParseNodeFactoryInstance.ContentTypeAssociatedFactories, contentType)
+	})
 
 	newRequest := func(status int64, body string, ct string) *MockServicedRequest {
 		m := NewMockServicedRequest()
@@ -298,4 +306,45 @@ func (jsonDelegateFactory) GetValidContentType() (string, error) { return "appli
 
 func (jsonDelegateFactory) GetRootParseNode(_ string, content []byte) (serialization.ParseNode, error) {
 	return jsonserialization.NewJsonParseNodeFactory().GetRootParseNode("application/json", content)
+}
+
+func TestResolveErrorFactory(t *testing.T) {
+	marker := func(name string) serialization.ParsableFactory {
+		return func(serialization.ParseNode) (serialization.Parsable, error) {
+			return nil, errors.New(name)
+		}
+	}
+	name := func(f serialization.ParsableFactory) string {
+		if f == nil {
+			return "nil"
+		}
+		_, err := f(nil)
+		return err.Error()
+	}
+	mappings := abstractions.ErrorMappings{
+		"404": marker("exact"),
+		"4XX": marker("4XX"),
+		"5XX": marker("5XX"),
+		"XXX": marker("XXX"),
+	}
+
+	tests := []struct {
+		name     string
+		mappings abstractions.ErrorMappings
+		status   int64
+		want     string
+	}{
+		{name: "exact code wins over the class wildcard", mappings: mappings, status: 404, want: "exact"},
+		{name: "4xx falls back to 4XX", mappings: mappings, status: 418, want: "4XX"},
+		{name: "5xx falls back to 5XX", mappings: mappings, status: 503, want: "5XX"},
+		{name: "other class falls back to XXX", mappings: mappings, status: 302, want: "XXX"},
+		{name: "class wildcard wins over XXX", mappings: abstractions.ErrorMappings{"5XX": marker("5XX"), "XXX": marker("XXX")}, status: 500, want: "5XX"},
+		{name: "no mapping returns nil", mappings: abstractions.ErrorMappings{}, status: 500, want: "nil"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assert.Equal(t, test.want, name(resolveErrorFactory(test.mappings, test.status)))
+		})
+	}
 }

@@ -159,6 +159,9 @@ func TestServicedRequestModel_GetBodyAsParsable(t *testing.T) {
 		name        string
 		setup       func(m *ServicedRequestModel)
 		expectedErr bool
+
+		// wantServiceNowError asserts that the error is a *core.ServiceNowError.
+		wantServiceNowError bool
 	}{
 		{
 			name: "Successful",
@@ -183,7 +186,8 @@ func TestServicedRequestModel_GetBodyAsParsable(t *testing.T) {
 				_ = m.setStatusCode(internal.ToPointer(int64(400)))
 				_ = m.setBody([]byte(`{"error":"bad"}`))
 			},
-			expectedErr: true,
+			expectedErr:         true,
+			wantServiceNowError: true,
 		},
 	}
 
@@ -204,7 +208,7 @@ func TestServicedRequestModel_GetBodyAsParsable(t *testing.T) {
 			})
 			if test.expectedErr {
 				require.Error(t, err)
-				if test.name == "Error mapping" {
+				if test.wantServiceNowError {
 					var target *core.ServiceNowError
 					require.ErrorAs(t, err, &target)
 				}
