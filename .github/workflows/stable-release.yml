@@ -59,7 +59,7 @@ jobs:
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - name: Create release
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5
         id: release
         with:
           config-file: release-please-config.json
@@ -103,7 +103,7 @@ jobs:
 
       - name: Create maintenance release
         if: steps.manifest.outputs.seeded == 'true'
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5
         id: release
         with:
           config-file: release-please-config.release.json
