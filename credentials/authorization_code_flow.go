@@ -86,10 +86,11 @@ func (f *authorizationCodeFlow) acquire(ctx context.Context, source authorizatio
 	authCtx, cancelAuth := context.WithTimeout(ctx, authorizationCodeTimeout)
 	defer cancelAuth()
 
-	shutdownCtx, cancelShutdown := context.WithTimeout(authCtx, authorizationCodeShutdownTimeout)
-	defer cancelShutdown()
-
 	defer func() {
+		// Not derived from authCtx, which may already be done by now.
+		shutdownCtx, cancelShutdown := context.WithTimeout(context.WithoutCancel(ctx), authorizationCodeShutdownTimeout)
+		defer cancelShutdown()
+
 		if shutdownErr := server.Shutdown(shutdownCtx); shutdownErr != nil && err == nil {
 			err = shutdownErr
 		}
@@ -104,7 +105,7 @@ func (f *authorizationCodeFlow) acquire(ctx context.Context, source authorizatio
 		return nil, err
 	}
 
-	code, _, err := server.Result(shutdownCtx)
+	code, _, err := server.Result(authCtx)
 	if err != nil {
 		return nil, err
 	}
